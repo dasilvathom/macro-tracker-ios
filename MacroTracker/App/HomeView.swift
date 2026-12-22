@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var sheet: Sheet?
     @StateObject private var draft = FoodDraft()
     @State private var keyboardShown = false
+    @FocusState private var focus: FoodField?
 
     private var journal: Journal { store.journal }
 
@@ -25,7 +26,7 @@ struct HomeView: View {
                     StepsCard()
                     presets
                     LabelCard(draft: draft)
-                    AddFoodCard(draft: draft)
+                    AddFoodCard(draft: draft, focus: $focus)
                     log
                 }
                 .padding(16)
@@ -44,6 +45,8 @@ struct HomeView: View {
                 ToolbarItem(placement: .navigationBarLeading) { Button("7 jours") { sheet = .averages } }
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Réglages") { sheet = .settings } }
                 ToolbarItemGroup(placement: .keyboard) {
+                    // Passer au champ suivant le fait défiler au-dessus du clavier
+                    if let next = focus?.next { Button("Suivant") { focus = next } }
                     Spacer()
                     Button("OK") { UIApplication.shared.endEditing() }
                 }

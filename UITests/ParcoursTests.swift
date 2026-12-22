@@ -39,9 +39,8 @@ final class ParcoursTests: XCTestCase {
         reveal(name)
         name.tap()
         name.typeText("Skyr")
-        let kcal = app.textFields["Kcal"]
-        kcal.tap()
-        kcal.typeText("63,5")
+        app.buttons["Suivant"].tap()
+        app.textFields["Kcal"].typeText("63,5")
         app.buttons["OK"].tap()
         reveal(app.buttons["Ajouter"])
         app.buttons["Ajouter"].tap()
@@ -70,7 +69,10 @@ final class ParcoursTests: XCTestCase {
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30))
         capture("6-phototheque")
-        photo.tap()
+        // La feuille glisse encore quand la photo apparaît
+        let ready = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: photo)
+        _ = XCTWaiter().wait(for: [ready], timeout: 15)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Étiquette lue'")).firstMatch.waitForExistence(timeout: 90))
         capture("7-etiquette")
         XCTAssertEqual(app.textFields["Prot. (g)"].value as? String, "13,5")
