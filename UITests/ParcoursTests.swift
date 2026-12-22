@@ -1,0 +1,96 @@
+import XCTest
+
+/// Parcours complet dans le simulateur, avec une capture de chaque écran.
+/// La photothèque du simulateur doit contenir une étiquette (voir .github/workflows/ios.yml).
+final class ParcoursTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+    }
+
+    private func capture(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func reveal(_ e: XCUIElement) {
+        for _ in 0..<8 where !e.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(e.isHittable, "introuvable : \(e)")
+    }
+
+    /// En cas d'échec, l'arbre des éléments à l'écran part dans le journal du test.
+    override func record(_ issue: XCTIssue) {
+        print("ÉCRAN AU MOMENT DE L'ÉCHEC\n\(app.debugDescription)")
+        capture("echec")
+        super.record(issue)
+    }
+
+    func testAjoutReglagesEtRelance() {
+        app.buttons["Barre"].tap()
+        XCTAssertTrue(app.staticTexts["1 600"].exists || app.staticTexts["1600"].exists, "calories restantes")
+        capture("1-accueil")
+
+        let name = app.textFields["Nom de l'aliment"]
+        reveal(name)
+        name.tap()
+        name.typeText("Skyr")
+        let kcal = app.textFields["Kcal"]
+        kcal.tap()
+        kcal.typeText("63,5")
+        app.buttons["OK"].tap()
+        reveal(app.buttons["Ajouter"])
+        app.buttons["Ajouter"].tap()
+        reveal(app.staticTexts["Skyr"])
+        capture("2-journal")
+
+        app.buttons["Réglages"].tap()
+        capture("3-reglages")
+        app.buttons["Objectifs"].tap()
+        capture("4-objectifs")
+        app.buttons["Raccourcis"].tap()
+        capture("5-raccourcis")
+        app.buttons["Fermer"].tap()
+
+        // Les données restent après une fermeture complète
+        app.terminate()
+        app.launch()
+        reveal(app.staticTexts["Skyr"])
+    }
+
+    func testEtiquetteDepuisLaPhototheque() {
+        let button = app.buttons["Photo de l'étiquette"].firstMatch
+        reveal(button)
+        button.tap()
+        // La photothèque s'affiche dans un autre processus
+        let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 30))
+        capture("6-phototheque")
+        photo.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Étiquette lue'")).firstMatch.waitForExistence(timeout: 90))
+        capture("7-etiquette")
+        XCTAssertEqual(app.textFields["Prot. (g)"].value as? String, "13,5")
+    }
+
+    func testPasDemandentPoidsEtTaille() {
+        let button = app.buttons["Activer les pas"]
+        reveal(button)
+        button.tap()
+        let weight = app.textFields["Poids (kg)"]
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Enregistrer"].isEnabled)
+        weight.tap()
+        weight.typeText("70")
+        app.textFields["Taille (cm)"].tap()
+        app.textFields["Taille (cm)"].typeText("175")
+        capture("8-mesures")
+        app.buttons["Enregistrer"].tap()
+        // Le simulateur ne compte pas les pas : l'app doit le dire au lieu de rester bloquée
+        XCTAssertTrue(app.staticTexts["Cet appareil ne compte pas les pas."].waitForExistence(timeout: 15))
+        capture("9-pas")
+    }
+}

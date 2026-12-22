@@ -1,0 +1,145 @@
+import SwiftUI
+
+struct SettingsView: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case general = "Général", targets = "Objectifs", presets = "Raccourcis"
+        var id: String { rawValue }
+    }
+
+    @EnvironmentObject private var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var tab = Tab.general
+    @State private var confirmClear = false
+    @State private var confirmTargets = false
+    @State private var confirmPresets = false
+    @State private var editingBody = false
+
+    private var settings: AppSettings { store.journal.settings }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Picker("Rubrique", selection: $tab) { ForEach(Tab.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                    switch tab {
+                    case .general: general
+                    case .targets: targets
+                    case .presets: presets
+                    }
+                    Text("App iPhone, version \(AppInfo.version) · \(AppInfo.build)")
+                        .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                }
+                .padding(16)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            .navigationTitle("Réglages")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
+            .sheet(isPresented: $editingBody) { BodyForm() }
+        }
+    }
+
+    @ViewBuilder private var general: some View {
+        Card {
+            Text("Objectifs affichés").font(.headline)
+            Text("Choisis les types de jour proposés en haut de l'écran. Il en faut au moins un.").font(.footnote).foregroundStyle(.secondary)
+            ForEach(DayType.allCases) { d in
+                Toggle(d.label, isOn: Binding(get: { settings.isVisible(d) }, set: { on in store.update { $0.setVisible(on, d) } }))
+                    .disabled(settings.visibleDays == [d])
+            }
+        }
+        Card {
+            Text("Pas du jour").font(.headline)
+            if settings.stepsEnabled {
+                Text("Poids : \(Format.optional(settings.weightKg)) kg · Taille : \(Format.optional(settings.heightCm)) cm").font(.footnote).foregroundStyle(.secondary)
+                Button("Modifier mon poids et ma taille") { editingBody = true }
+                Button("Ne plus afficher les pas", role: .destructive) { store.update { $0.setSteps(enabled: false) } }
+            } else {
+                Button("Activer les pas") { editingBody = true }
+            }
+        }
+        Card {
+            let n = store.journal.foods.count
+            Text("Journal du jour").font(.headline)
+            Text(n == 0 ? "Aucun aliment aujourd'hui" : "\(n) aliment\(n > 1 ? "s" : "") aujourd'hui").font(.footnote).foregroundStyle(.secondary)
+            Button("Réinitialiser le journal du jour", role: .destructive) { confirmClear = true }
+                .disabled(n == 0)
+                .confirmationDialog("Réinitialiser le journal du jour ?", isPresented: $confirmClear, titleVisibility: .visible) {
+                    Button("Réinitialiser", role: .destructive) { store.update { $0.clearDay() } }
+                }
+        }
+    }
+
+    @ViewBuilder private var targets: some View {
+        ForEach(DayType.allCases) { d in
+            let t = settings.targets(for: d)
+            Card {
+                Text(d.label).font(.headline)
+                MacroFields(values: t) { k, v in store.update { $0.setTarget(v, k, for: d) } }
+                Text("Calculé depuis P/G/L : \(Format.value(t.computedKcal)) kcal").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        Button("Rétablir les objectifs par défaut") { confirmTargets = true }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .confirmationDialog("Remettre les objectifs d'origine ?", isPresented: $confirmTargets, titleVisibility: .visible) {
+                Button("Rétablir", role: .destructive) { store.update { $0.resetTargets() } }
+            }
+    }
+
+    @ViewBuilder private var presets: some View {
+        ForEach(settings.presets) { p in PresetEditor(preset: p, isFirst: p.id == settings.presets.first?.id, isLast: p.id == settings.presets.last?.id) }
+        Button { store.update { $0.addPreset(Preset(name: "", macros: Macros())) } } label: {
+            Label("Nouveau raccourci", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+        Button("Rétablir les raccourcis par défaut") { confirmPresets = true }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .confirmationDialog("Remplacer tes raccourcis par ceux d'origine ?", isPresented: $confirmPresets, titleVisibility: .visible) {
+                Button("Rétablir", role: .destructive) { store.update { $0.resetPresets() } }
+            }
+    }
+}
+
+struct MacroFields: View {
+    let values: Macros
+    let onChange: (MacroKey, Double) -> Void
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(MacroKey.allCases) { k in NumberField(label: k.short, value: values[k]) { onChange(k, $0) } }
+        }
+    }
+}
+
+struct PresetEditor: View {
+    @EnvironmentObject private var store: Store
+    let preset: Preset
+    let isFirst: Bool
+    let isLast: Bool
+    @State private var confirmDelete = false
+
+    var body: some View {
+        Card {
+            HStack(spacing: 0) {
+                TextField("Nom du raccourci", text: Binding(get: { preset.name }, set: { n in change { $0.name = n } })).font(.headline)
+                icon("arrow.up", "Monter") { store.update { $0.movePreset(preset.id, by: -1) } }.disabled(isFirst)
+                icon("arrow.down", "Descendre") { store.update { $0.movePreset(preset.id, by: 1) } }.disabled(isLast)
+                icon("trash", "Supprimer") { confirmDelete = true }.tint(Theme.red)
+                    .confirmationDialog("Supprimer le raccourci « \(preset.name.isEmpty ? "sans nom" : preset.name) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Supprimer", role: .destructive) { store.update { $0.deletePreset(preset.id) } }
+                    }
+            }
+            MacroFields(values: preset.macros) { k, v in change { $0.macros[k] = v } }
+        }
+    }
+
+    private func change(_ edit: (inout Preset) -> Void) {
+        var p = preset
+        edit(&p)
+        store.update { $0.updatePreset(p) }
+    }
+
+    private func icon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 40, height: 44) }.accessibilityLabel(label)
+    }
+}

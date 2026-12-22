@@ -1,0 +1,93 @@
+{
+ "bar": {
+  "fibr": 6.5,
+  "gluc": 52,
+  "kcal": 412,
+  "lip": 15,
+  "prot": 14
+ },
+ "barre": {
+  "fibr": 6.5,
+  "gluc": 52,
+  "kcal": 412,
+  "lip": 15,
+  "prot": 14
+ },
+ "decale": {
+  "fibr": null,
+  "gluc": 22,
+  "kcal": 153,
+  "lip": 4.3,
+  "prot": 8
+ },
+ "gris": {
+  "fibr": 2.6,
+  "gluc": 44,
+  "kcal": 236,
+  "lip": 2.1,
+  "prot": 8.2
+ },
+ "inverse": {
+  "fibr": 4,
+  "gluc": 71,
+  "kcal": 380,
+  "lip": 5,
+  "prot": 9
+ },
+ "large": {
+  "fibr": 1.2,
+  "gluc": 15,
+  "kcal": 98,
+  "lip": 2.6,
+  "prot": 3.4
+ },
+ "libelles": {
+  "fibr": 0.5,
+  "gluc": 4.7,
+  "kcal": 52,
+  "lip": 2.3,
+  "prot": 3.2
+ },
+ "list": {
+  "fibr": 0,
+  "gluc": 4,
+  "kcal": 63,
+  "lip": 0.2,
+  "prot": 11
+ },
+ "multi": {
+  "fibr": null,
+  "gluc": 57.5,
+  "kcal": 539,
+  "lip": 30.9,
+  "prot": 6.3
+ },
+ "points": {
+  "fibr": null,
+  "gluc": 1.2,
+  "kcal": 145,
+  "lip": 6.3,
+  "prot": 21
+ },
+ "portion": {
+  "fibr": 3.3,
+  "gluc": 66.7,
+  "kcal": 500,
+  "lip": 23.3,
+  "prot": 6.7
+ },
+ "serre": {
+  "fibr": 3.1,
+  "gluc": 62,
+  "kcal": 412,
+  "lip": 15,
+  "prot": 6.5
+ },
+ "table": {
+  "fibr": 10,
+  "gluc": 58.7,
+  "kcal": 371,
+  "lip": 7,
+  "prot": 13.5
+ }
+}

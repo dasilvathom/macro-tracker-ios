@@ -1,0 +1,42 @@
+# Macros, l'app iPhone
+
+Elle reprend l'[appli web](https://github.com/dasilvathom/macro-tracker) : journal du jour, raccourcis, objectifs par type de jour, moyennes sur 7 jours. Elle lit en plus les étiquettes avec l'outil de reconnaissance de texte d'Apple et compte les pas du jour. Tout reste sur l'iPhone.
+
+## Installer l'app
+
+Il faut un Mac avec Xcode 16 ou plus récent, et un iPhone sous iOS 16 ou plus récent. Un identifiant Apple gratuit suffit.
+
+1. Récupère le dépôt sur le Mac, par exemple avec GitHub Desktop.
+2. Ouvre `MacroTracker.xcodeproj` dans Xcode.
+3. Dans **Xcode > Settings > Accounts** (dans certaines versions **Apple Accounts**), ajoute ton identifiant Apple.
+4. À gauche, clique sur **MacroTracker** tout en haut, puis sur la cible **MacroTracker**, onglet **Signing & Capabilities**. Dans **Team**, choisis ton nom suivi de « (Personal Team) ».
+5. Branche l'iPhone au Mac. Sur l'iPhone, accepte de faire confiance à l'ordinateur.
+6. En haut de la fenêtre, choisis **Macros avec Santé**, puis ton iPhone.
+7. Clique sur ▶.
+
+Au premier lancement, l'iPhone demande deux réglages :
+
+- **Mode développeur** : Réglages > Confidentialité et sécurité > Mode développeur. L'iPhone redémarre.
+- **Confiance** : Réglages > Général > VPN et gestion de l'appareil, touche ton identifiant Apple, puis « Faire confiance ».
+
+### Si Xcode refuse Santé
+
+Avec un compte gratuit, Xcode peut afficher une erreur qui parle de **HealthKit**. Choisis alors **Macros sans Santé** en haut de la fenêtre et relance ▶. L'app est la même, mais elle lit les pas avec le podomètre de l'iPhone. Les pas d'une Apple Watch ne sont pas comptés dans ce cas.
+
+### Tous les 7 jours avec un compte gratuit
+
+Apple fait expirer l'app au bout de 7 jours. Rebranche l'iPhone et clique sur ▶ : elle repart, et tes données sont conservées tant que tu ne supprimes pas l'app. Un compte développeur payant évite cette étape.
+
+## Calories des pas
+
+- distance = pas × taille × 0,414
+- calories = distance en km × poids en kg × 0,5
+
+C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle ne compte ni la course, ni les côtes, ni la musculation, et elle ne change pas les objectifs du jour.
+
+## Pour modifier le code
+
+- `MacroTracker/Core` : calculs, historique et lecture d'étiquette. Se teste avec `swift test`.
+- `MacroTracker/App` : écrans, enregistrement, pas.
+- `UITests` : parcours dans le simulateur, lancé sur GitHub à chaque pull request.
+- À chaque changement, mettre à jour `MacroTracker/App/AppInfo.swift`.

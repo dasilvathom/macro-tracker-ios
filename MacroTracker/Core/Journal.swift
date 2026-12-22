@@ -1,0 +1,147 @@
+import Foundation
+
+struct AppSettings: Codable, Equatable {
+    var targets: [String: Macros] = [:]
+    var presets: [Preset] = Preset.defaults
+    var hiddenDays: Set<String> = []
+    var stepsEnabled = false
+    var weightKg: Double?
+    var heightCm: Double?
+
+    init() {}
+
+    // Lecture tolérante : un réglage ajouté dans une version future ne fait pas perdre les autres.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        targets = try c.decodeIfPresent([String: Macros].self, forKey: .targets) ?? [:]
+        presets = try c.decodeIfPresent([Preset].self, forKey: .presets) ?? Preset.defaults
+        hiddenDays = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenDays) ?? []
+        stepsEnabled = try c.decodeIfPresent(Bool.self, forKey: .stepsEnabled) ?? false
+        weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg)
+        heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm)
+    }
+
+    func targets(for day: DayType) -> Macros { targets[day.rawValue] ?? day.defaultTargets }
+    func isVisible(_ day: DayType) -> Bool { !hiddenDays.contains(day.rawValue) }
+    var visibleDays: [DayType] { DayType.allCases.filter(isVisible) }
+}
+
+/// Tout ce que l'app enregistre : le journal du jour, les 7 derniers jours et les réglages.
+struct Journal: Codable, Equatable {
+    static let historyDays = 7
+
+    private(set) var date: String
+    private(set) var day: DayType = .dietSport
+    private(set) var foods: [Food] = []
+    private(set) var history: [String: DayRecord] = [:]
+    private(set) var settings = AppSettings()
+
+    init(today: String) { date = today }
+
+    var targets: Macros { settings.targets(for: day) }
+    var totals: Macros { foods.reduce(Macros()) { $0 + $1.macros } }
+
+    // MARK: Changement de jour
+
+    /// À appeler à l'ouverture et au retour dans l'app. Le jour précédent est déjà dans l'historique.
+    @discardableResult
+    mutating func rollOver(to today: String) -> Bool {
+        guard today != date else { return false }
+        sync()
+        date = today
+        foods = []
+        sync()
+        return true
+    }
+
+    private mutating func sync() {
+        history[date] = foods.isEmpty ? nil : DayRecord(day: day, foods: foods, targets: targets)
+        let start = DateKey.adding(-Self.historyDays, to: date)
+        history = history.filter { $0.key >= start && $0.key <= date }
+    }
+
+    // MARK: Journal du jour
+
+    mutating func setDay(_ newDay: DayType) { day = newDay; sync() }
+
+    mutating func add(name: String, macros: Macros) {
+        foods.append(Food(name: name, macros: macros))
+        sync()
+    }
+
+    mutating func remove(_ id: UUID) {
+        foods.removeAll { $0.id == id }
+        sync()
+    }
+
+    mutating func clearDay() { foods = []; sync() }
+
+    // MARK: Réglages
+
+    mutating func setTarget(_ value: Double, _ key: MacroKey, for d: DayType) {
+        var t = settings.targets(for: d)
+        t[key] = value
+        settings.targets[d.rawValue] = t
+        sync()
+    }
+
+    mutating func resetTargets() { settings.targets = [:]; sync() }
+
+    /// Affiche ou masque un type de jour. Il en reste toujours au moins un.
+    mutating func setVisible(_ visible: Bool, _ d: DayType) {
+        if visible {
+            settings.hiddenDays.remove(d.rawValue)
+        } else if settings.visibleDays.contains(where: { $0 != d }) {
+            settings.hiddenDays.insert(d.rawValue)
+        }
+        if !settings.isVisible(day), let first = settings.visibleDays.first { day = first; sync() }
+    }
+
+    mutating func addPreset(_ p: Preset) { settings.presets.append(p) }
+    mutating func updatePreset(_ p: Preset) {
+        if let i = settings.presets.firstIndex(where: { $0.id == p.id }) { settings.presets[i] = p }
+    }
+    mutating func deletePreset(_ id: UUID) { settings.presets.removeAll { $0.id == id } }
+    mutating func movePreset(_ id: UUID, by offset: Int) {
+        guard let i = settings.presets.firstIndex(where: { $0.id == id }) else { return }
+        let j = i + offset
+        guard settings.presets.indices.contains(j) else { return }
+        settings.presets.swapAt(i, j)
+    }
+    mutating func resetPresets() { settings.presets = Preset.defaults }
+
+    mutating func setSteps(enabled: Bool) { settings.stepsEnabled = enabled }
+    mutating func setBody(weightKg: Double?, heightCm: Double?) {
+        settings.weightKg = weightKg
+        settings.heightCm = heightCm
+    }
+
+    // MARK: Moyennes
+
+    /// Jours passés, du plus récent au plus ancien. Aujourd'hui n'est pas fini, il fausserait la moyenne.
+    var pastDays: [String] {
+        let start = DateKey.adding(-Self.historyDays, to: date)
+        return history.keys.filter { $0 >= start && $0 < date && !(history[$0]?.foods.isEmpty ?? true) }.sorted(by: >)
+    }
+
+    mutating func setExcluded(_ excluded: Bool, _ key: String) { history[key]?.excluded = excluded }
+
+    struct Average: Equatable {
+        var days: Int
+        var eaten: Macros
+        var targets: Macros
+    }
+
+    /// Moyenne par jour sur les jours comptés, ou nil si aucun ne l'est.
+    var average: Average? {
+        let records = pastDays.compactMap { history[$0] }.filter { !$0.excluded }
+        guard !records.isEmpty else { return nil }
+        let n = Double(records.count)
+        var eaten = Macros(), targets = Macros()
+        for k in MacroKey.allCases {
+            eaten[k] = records.reduce(0) { $0 + $1.totals[k] } / n
+            targets[k] = records.reduce(0) { $0 + $1.targets[k] } / n
+        }
+        return Average(days: records.count, eaten: eaten, targets: targets)
+    }
+}
