@@ -20,6 +20,7 @@ struct AveragesView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    weight
                     if shownDays.isEmpty {
                         if !stepsRead || hevy.loading {
                             ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
@@ -28,12 +29,10 @@ struct AveragesView: View {
                                 .foregroundStyle(.secondary).padding(.top, 40)
                             notes
                         }
-                        weight
                     } else {
                         SectionTitle("Moyenne par jour")
                         average
                         notes
-                        weight
                         SectionTitle("Jour par jour")
                         if !journal.pastDays.isEmpty {
                             Text("Désactive un jour mal rempli pour le retirer de la moyenne.").font(.footnote).foregroundStyle(.secondary)
@@ -94,18 +93,20 @@ struct AveragesView: View {
 
     // MARK: Poids
 
-    /// Moyenne des pesées de Santé, aujourd'hui compris.
+    /// Pesées de Santé, aujourd'hui compris : moyenne, tendance et kilos pris ou perdus.
     @ViewBuilder private var weight: some View {
-        SectionTitle("Poids moyen")
+        SectionTitle("Poids")
         Card {
             if let all = steps.weighIns {
-                let month = all.average(days: 30, until: journal.date)
+                let week = WeightTrend(all, days: 7, until: journal.date), month = WeightTrend(all, days: 30, until: journal.date)
                 HStack(alignment: .top, spacing: 8) {
-                    column("7 derniers jours", kilos(all.average(days: 7, until: journal.date)), .title2.weight(.semibold))
-                    column("30 derniers jours", kilos(month), .title2.weight(.semibold))
+                    weightColumn("Moyenne 7 jours", week)
+                    weightColumn("Moyenne 30 jours", month)
                 }
                 if month == nil {
                     Text("Aucune pesée trouvée dans Santé sur les 30 derniers jours.").font(.caption).foregroundStyle(.secondary)
+                } else if week?.change == nil || month?.change == nil {
+                    Text("Tiret : pas assez de pesées pour cette période.").font(.caption).foregroundStyle(.secondary)
                 }
             } else {
                 ProgressView()
@@ -113,7 +114,27 @@ struct AveragesView: View {
         }
     }
 
-    private func kilos(_ v: Double?) -> String { v.map { "\(Format.value($0)) kg" } ?? "–" }
+    private func weightColumn(_ name: String, _ t: WeightTrend?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            column(name, t.map { "\(Format.value($0.average)) kg" } ?? "–", .title2.weight(.semibold))
+            if let change = t?.change, let direction = t?.direction {
+                Label("\(direction.rawValue) \(change > 0 ? "+" : "")\(Format.value(change)) kg", systemImage: symbol(direction))
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            } else {
+                Text("–").font(.subheadline).foregroundStyle(.secondary).accessibilityLabel("Tendance inconnue")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func symbol(_ d: WeightTrend.Direction) -> String {
+        switch d {
+        case .up: return "arrow.up.right"
+        case .stable: return "arrow.right"
+        case .down: return "arrow.down.right"
+        }
+    }
 
     // MARK: Un jour
 

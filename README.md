@@ -68,9 +68,13 @@ Le déficit ou le surplus du jour = calories des aliments notés - dépense d'au
 
 Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
-## Poids moyen
+## Poids
 
-« 7 jours » affiche la moyenne des pesées de Santé sur les 7 et les 30 derniers jours, aujourd'hui compris. Chaque jour pesé compte autant, même avec plusieurs pesées. Un tiret signifie qu'il n'y a aucune pesée. Ces moyennes ne servent pas aux calculs de calories.
+« 7 jours » affiche en premier les pesées de Santé sur les 7 et les 30 derniers jours, aujourd'hui compris. Chaque jour pesé compte autant, même avec plusieurs pesées. Ces chiffres ne servent pas aux calculs de calories.
+
+- moyenne : un tiret signifie qu'il n'y a aucune pesée
+- kilos pris ou perdus : écart entre le premier et le dernier jour pesé, sur la droite qui passe au plus près de toutes les pesées (régression linéaire). Il faut au moins 3 jours pesés, qui couvrent au moins la moitié de la période
+- tendance : stable en dessous de 0,3 kg, sinon hausse ou baisse
 
 ## Pour modifier le code
 

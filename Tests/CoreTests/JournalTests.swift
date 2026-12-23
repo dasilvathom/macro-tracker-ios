@@ -263,15 +263,30 @@ final class JournalTests: XCTestCase {
         XCTAssertNil(Activity(before: "2026-01-31", walk: [:], sessions: sessions, weightKg: 70, heightCm: 175))
     }
 
-    func testPoidsMoyen() throws {
-        func weighIn(_ key: String, _ kg: Double) throws -> WeighIn { WeighIn(date: try XCTUnwrap(DateKey.date(key)), kg: kg) }
+    func testPoidsMoyenEtTendance() throws {
+        func trend(_ all: [(String, Double)], _ days: Int, until today: String = "2026-01-31") throws -> WeightTrend? {
+            WeightTrend(try all.map { WeighIn(date: try XCTUnwrap(DateKey.date($0.0)), kg: $0.1) }, days: days, until: today)
+        }
         // Deux pesées le même jour comptent pour un seul jour ; le 7e jour (le 25) compte, le 8e (le 24) non
-        let all = try [weighIn("2026-01-31", 70), weighIn("2026-01-31", 72), weighIn("2026-01-25", 73),
-                       weighIn("2026-01-24", 78), weighIn("2026-01-02", 78), weighIn("2026-01-01", 200), weighIn("2026-01-30", 5)]
-        XCTAssertEqual(try XCTUnwrap(all.average(days: 7, until: "2026-01-31")), 72, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(all.average(days: 30, until: "2026-01-31")), 75, accuracy: 0.001)
-        XCTAssertNil(all.average(days: 7, until: "2026-03-15"))
-        XCTAssertNil([WeighIn]().average(days: 30, until: "2026-01-31"))
+        let all = [("2026-01-31", 70.0), ("2026-01-31", 72), ("2026-01-25", 73), ("2026-01-24", 78), ("2026-01-02", 78), ("2026-01-01", 200), ("2026-01-30", 5)]
+        XCTAssertEqual(try XCTUnwrap(trend(all, 7)).average, 72, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(trend(all, 30)).average, 75, accuracy: 0.001)
+        XCTAssertNil(try trend(all, 7, until: "2026-03-15"))
+        XCTAssertNil(try trend([], 30))
+        // Deux jours seulement sur 7 jours : pas de tendance
+        XCTAssertNil(try trend(all, 7)?.change)
+
+        // Baisse régulière de 0,1 kg par jour, du 25 au 31
+        let down = (25...31).map { ("2026-01-\($0)", 72 - Double($0 - 25) * 0.1) }
+        XCTAssertEqual(try trend(down, 7)?.change, -0.6)
+        XCTAssertEqual(try trend(down, 7)?.direction, .down)
+        // Ces 7 jours ne disent rien des 30
+        XCTAssertNil(try trend(down, 30)?.change)
+        // La dernière pesée, inhabituelle, ne donne pas +2 kg
+        let spike = (25...30).map { ("2026-01-\($0)", 70.0) } + [("2026-01-31", 72)]
+        XCTAssertEqual(try trend(spike, 7)?.change, 1.3)
+        XCTAssertEqual(try trend(spike, 7)?.direction, .up)
+        XCTAssertEqual(try trend([("2026-01-26", 70), ("2026-01-28", 70.4), ("2026-01-31", 70.1)], 7)?.direction, .stable)
     }
 
     func testLesSeptJoursPassesMemeVides() {
