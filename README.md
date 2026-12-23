@@ -56,6 +56,12 @@ C'est la dépense totale d'une journée habituelle. L'app te demande ton sexe et
 - niveau d'activité = 1,4 (travail assis) + calories moyennes par jour des pas et des séances sur 30 jours / métabolisme de base
 - dépense de base = métabolisme de base × niveau d'activité
 
+Vérifié le 23/12/2026 avec des sources publiées :
+
+- Mifflin-St Jeor est l'équation la plus fiable parmi celles comparées, mais elle se trompe de plus de 10 % pour [environ une personne sur cinq](https://pubmed.ncbi.nlm.nih.gov/12963943/)
+- la [FAO](https://www.fao.org/4/Y5686e/y5686e07.htm) (tableau 5.1) donne 1,53 pour un employé de bureau qui marche une heure par jour. En remplaçant la marche, le ménage et la cuisine par du temps assis, il reste 1,38 : le 1,4 ne compte donc presque pas de pas, et il n'y a pas de seuil de pas à retirer
+- une [étude sur 11 hommes](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3245484/) donne 1,42 pour 9 000 pas en chambre fermée et 1,73 pour 10 000 pas dans la vie courante. L'app donne environ 1,55, entre les deux
+
 C'est un repère affiché à part : les pas et la séance du jour ne s'y ajoutent pas, et il ne change ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
 ## Pour modifier le code
