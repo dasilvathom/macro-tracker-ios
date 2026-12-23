@@ -7,12 +7,15 @@ enum Theme {
     static let blue = Color(hex: 0x378ADD)
     static let amber = Color(hex: 0xE07B1A)
     static let red = Color(hex: 0xE24B4A)
-    /// Couleur unique des boutons, des icônes et des chiffres estimés (dépense, déficit, tendance du poids).
+    /// Couleur unique des boutons, des icônes et des chiffres estimés (dépense, tendance du poids).
     /// Les autres couleurs sont réservées aux macros et aux alertes.
     static let accent = blue
     static let background = Color(light: 0xF5F5F0, dark: 0x111111)
     static let card = Color(light: 0xFFFFFF, dark: 0x1E1E1E)
     static let border = Color(light: 0xDCDCD4, dark: 0x3A3A3A)
+
+    /// Calories mangées moins dépensées : surplus en rouge, déficit en vert.
+    static func balance(_ gap: Double) -> Color { gap > 0 ? red : green }
 
     static func bar(_ k: MacroKey) -> Color {
         switch k {

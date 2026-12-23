@@ -74,15 +74,15 @@ struct EnergyCard: View {
             note("Déficit ou surplus : ajoute un aliment pour le voir.")
         } else {
             let gap = DailyEnergy.balance(eaten: journal.totals.kcal, spent: spent)
-            line(gap > 0 ? "Surplus du jour" : "Déficit du jour", Double(abs(gap)))
+            line(gap > 0 ? "Surplus du jour" : "Déficit du jour", Double(abs(gap)), color: Theme.balance(Double(gap)))
         }
     }
 
-    private func line(_ name: String, _ kcal: Double) -> some View {
+    private func line(_ name: String, _ kcal: Double, color: Color = Theme.accent) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(name).font(.subheadline)
             Spacer()
-            Text("≈ \(whole(kcal)) kcal").font(.title2.weight(.semibold)).foregroundStyle(Theme.accent)
+            Text("≈ \(whole(kcal)) kcal").font(.title2.weight(.semibold)).foregroundStyle(color)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
