@@ -7,7 +7,14 @@ struct AveragesView: View {
     @EnvironmentObject private var hevy: HevyService
     @Environment(\.dismiss) private var dismiss
 
+    @State private var stepsRead = false
+
     private var journal: Journal { store.journal }
+
+    /// Jours avec des aliments notés ou une dépense connue.
+    private var shownDays: [String] {
+        journal.lastDays.filter { journal.pastDays.contains($0) || (expense($0)?.total ?? 0) > 0 }
+    }
 
     /// Ce qui oblige à relire les pas des jours passés.
     private struct Request: Equatable {
@@ -17,23 +24,30 @@ struct AveragesView: View {
     }
 
     private var request: Request {
-        Request(days: journal.pastDays, sessions: hevy.past(before: journal.date) ?? [], enabled: journal.settings.stepsEnabled)
+        Request(days: journal.lastDays, sessions: hevy.past(before: journal.date) ?? [], enabled: journal.settings.stepsEnabled)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if journal.pastDays.isEmpty {
-                        Text("Pas encore de jour passé. Les moyennes apparaîtront dès demain, à partir des 7 derniers jours.")
-                            .foregroundStyle(.secondary).padding(.top, 40)
+                    if shownDays.isEmpty {
+                        if !stepsRead || hevy.loading {
+                            ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                        } else {
+                            Text("Rien à afficher sur les 7 derniers jours : aucun aliment noté, aucun pas et aucune séance.")
+                                .foregroundStyle(.secondary).padding(.top, 40)
+                            notes
+                        }
                     } else {
                         SectionTitle("Moyenne par jour")
                         average
                         notes
                         SectionTitle("Jour par jour")
-                        Text("Désactive un jour mal rempli pour le retirer de la moyenne.").font(.footnote).foregroundStyle(.secondary)
-                        ForEach(journal.pastDays, id: \.self, content: dayCard)
+                        if !journal.pastDays.isEmpty {
+                            Text("Désactive un jour mal rempli pour le retirer de la moyenne.").font(.footnote).foregroundStyle(.secondary)
+                        }
+                        ForEach(shownDays, id: \.self, content: dayCard)
                     }
                 }
                 .padding(16)
@@ -46,22 +60,27 @@ struct AveragesView: View {
         .task(id: request) {
             let r = request
             if r.enabled { await steps.readPast(days: r.days, sessions: r.sessions) }
+            if !Task.isCancelled { stepsRead = true }
         }
     }
 
     // MARK: Moyenne
 
     @ViewBuilder private var average: some View {
-        if let a = journal.average {
-            let expenses = journal.pastDays.filter { journal.history[$0]?.excluded == false }.compactMap { expense($0)?.total }
+        let days = shownDays.filter { journal.history[$0]?.excluded != true }
+        if days.isEmpty {
+            Text("Tous les jours sont exclus. Active au moins un jour ci-dessous pour voir la moyenne.").foregroundStyle(.secondary)
+        } else {
+            let a = journal.average
+            let expenses = days.compactMap { expense($0)?.total }
             Card {
-                values(kcal: a.eaten.kcal, prot: a.eaten.prot,
+                values(kcal: a?.eaten.kcal, prot: a?.eaten.prot,
                        spent: expenses.isEmpty ? nil : expenses.reduce(0, +) / Double(expenses.count),
                        font: .title2.weight(.semibold))
             }
-            Text("Calculée sur \(a.days) jour\(a.days > 1 ? "s" : ""), sans aujourd'hui.").font(.footnote).foregroundStyle(.secondary)
-        } else {
-            Text("Tous les jours sont exclus. Active au moins un jour ci-dessous pour voir la moyenne.").foregroundStyle(.secondary)
+            // Un jour sans aliment noté ne compte pas pour 0 calorie
+            Text("Sans aujourd'hui. Calories et protéines : \(count(a?.days ?? 0)) avec des aliments notés. Dépenses : \(count(expenses.count)).")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -82,18 +101,21 @@ struct AveragesView: View {
     // MARK: Un jour
 
     @ViewBuilder private func dayCard(_ key: String) -> some View {
-        if let r = journal.history[key] {
-            let e = expense(key)
-            Card {
-                Toggle(isOn: Binding(get: { !r.excluded }, set: { on in store.update { $0.setExcluded(!on, key) } })) {
-                    Text(dayName(key)).font(.subheadline.weight(.semibold))
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    values(kcal: r.totals.kcal, prot: r.totals.prot, spent: e?.total, font: .headline)
-                    if let e { Text(detail(e)).font(.caption).foregroundStyle(.secondary) }
-                }
-                .opacity(r.excluded ? 0.4 : 1)
+        let r = journal.history[key]
+        let e = expense(key)
+        let name = Text(dayName(key)).font(.subheadline.weight(.semibold))
+        Card {
+            if let r {
+                Toggle(isOn: Binding(get: { !r.excluded }, set: { on in store.update { $0.setExcluded(!on, key) } })) { name }
+            } else {
+                name
             }
+            VStack(alignment: .leading, spacing: 6) {
+                values(kcal: r?.totals.kcal, prot: r?.totals.prot, spent: e?.total, font: .headline)
+                if let e { Text(detail(e)).font(.caption).foregroundStyle(.secondary) }
+                if r == nil { Text("Aucun aliment noté ce jour-là.").font(.caption).foregroundStyle(.secondary) }
+            }
+            .opacity(r?.excluded == true ? 0.4 : 1)
         }
     }
 
@@ -114,10 +136,12 @@ struct AveragesView: View {
         return "Dépenses : " + parts.joined(separator: " · ")
     }
 
-    private func values(kcal: Double, prot: Double, spent: Double?, font: Font) -> some View {
+    private func count(_ n: Int) -> String { "\(n) jour\(n > 1 ? "s" : "")" }
+
+    private func values(kcal: Double?, prot: Double?, spent: Double?, font: Font) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            column("Calories", "\(Format.value(kcal, digits: 0)) kcal", font)
-            column("Protéines", "\(Format.value(prot, digits: 0)) g", font)
+            column("Calories", kcal.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font)
+            column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
             column("Dépenses", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.amber)
         }
     }

@@ -165,6 +165,12 @@ final class JournalTests: XCTestCase {
         XCTAssertNil(DayExpense(walkSteps: 10_000, sessions: [session], weightKg: nil, heightCm: 175))
     }
 
+    func testLesSeptJoursPassesMemeVides() {
+        let j = Journal(today: "2026-01-03")
+        XCTAssertEqual(j.pastDays, [])
+        XCTAssertEqual(j.lastDays, ["2026-01-02", "2026-01-01", "2025-12-31", "2025-12-30", "2025-12-29", "2025-12-28", "2025-12-27"])
+    }
+
     func testDates() {
         XCTAssertEqual(DateKey.adding(-7, to: "2027-01-03"), "2026-12-27")
         XCTAssertEqual(DateKey.adding(1, to: "2028-02-28"), "2028-02-29")

@@ -139,6 +139,9 @@ struct Journal: Codable, Equatable {
         return history.keys.filter { $0 >= start && $0 < date && !(history[$0]?.foods.isEmpty ?? true) }.sorted(by: >)
     }
 
+    /// Les 7 jours avant aujourd'hui, du plus récent au plus ancien, même sans aucun aliment noté.
+    var lastDays: [String] { (1...Self.historyDays).map { DateKey.adding(-$0, to: date) } }
+
     mutating func setExcluded(_ excluded: Bool, _ key: String) { history[key]?.excluded = excluded }
 
     struct Average: Equatable {
