@@ -6,14 +6,14 @@ import XCTest
 /// Lit de vraies images avec la reconnaissance de texte d'Apple (sur Mac seulement).
 /// Les étiquettes sont simulées : photo en biais, ombre, fond foncé, colonnes décalées.
 final class VisionTests: XCTestCase {
-    func testLectureDesEtiquettes() throws {
+    func testLectureDesEtiquettes() async throws {
         let dir = try XCTUnwrap(Bundle.module.url(forResource: "Etiquettes", withExtension: nil))
         let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("attendu.json"))) as? [String: [String: Any]])
         var good = 0, total = 0
         for (name, want) in expected.sorted(by: { $0.key < $1.key }) {
             let source = try XCTUnwrap(CGImageSourceCreateWithURL(dir.appendingPathComponent(name + ".jpg") as CFURL, nil))
             let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-            let got = try LabelVision.read(image)?.per100
+            let got = try await LabelVision.read(image)?.per100
             for k in MacroKey.allCases {
                 total += 1
                 let w = (want[k.rawValue] as? NSNumber)?.doubleValue, g = got?[k]
@@ -21,7 +21,7 @@ final class VisionTests: XCTestCase {
             }
         }
         print("ÉTIQUETTES : \(good)/\(total)")
-        XCTAssertGreaterThanOrEqual(Double(good) / Double(total), 0.9)
+        XCTAssertGreaterThanOrEqual(Double(good) / Double(total), 0.95)
     }
 }
 #endif

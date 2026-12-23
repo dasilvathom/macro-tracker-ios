@@ -27,12 +27,26 @@
   "lip": 2.1,
   "prot": 8.2
  },
+ "ingredients": {
+  "fibr": 3.8,
+  "gluc": 68,
+  "kcal": 440,
+  "lip": 14,
+  "prot": 8.1
+ },
  "inverse": {
   "fibr": 4,
   "gluc": 71,
   "kcal": 380,
   "lip": 5,
   "prot": 9
+ },
+ "italien": {
+  "fibr": 3.8,
+  "gluc": 68,
+  "kcal": 440,
+  "lip": 14,
+  "prot": 8.1
  },
  "large": {
   "fibr": 1.2,
@@ -62,6 +76,13 @@
   "lip": 30.9,
   "prot": 6.3
  },
+ "phrase": {
+  "fibr": 3.8,
+  "gluc": 68,
+  "kcal": 440,
+  "lip": 14,
+  "prot": 8.1
+ },
  "points": {
   "fibr": null,
   "gluc": 1.2,
@@ -75,6 +96,13 @@
   "kcal": 500,
   "lip": 23.3,
   "prot": 6.7
+ },
+ "portion-avant": {
+  "fibr": 3.8,
+  "gluc": 68,
+  "kcal": 440,
+  "lip": 14,
+  "prot": 8.1
  },
  "serre": {
   "fibr": 3.1,

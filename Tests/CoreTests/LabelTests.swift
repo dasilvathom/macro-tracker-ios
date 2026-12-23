@@ -67,6 +67,40 @@ final class LabelTests: XCTestCase {
         XCTAssertEqual(l.macros(grams: 15).kcal, 75)
     }
 
+    func testColonnePour100gEnDeuxieme() {
+        func at(_ s: String, _ x: Double, _ y: Double) -> TextLine {
+            TextLine(words: [TextWord(text: s, x0: x, y0: y, x1: x + 60, y1: y + 24)])
+        }
+        let rows = [("Énergie", "132kcal", "440kcal"), ("Lipides", "4,2g", "14g"), ("Glucides", "20g", "68g"), ("Protéines", "2,4g", "8,1g")]
+        let lines = [at("30g", 300, 0), at("100g", 500, 0)] + rows.enumerated().flatMap { i, r in
+            [at(r.0, 0, Double(i + 1) * 40), at(r.1, 300, Double(i + 1) * 40), at(r.2, 500, Double(i + 1) * 40)]
+        }
+        XCTAssertEqual(LabelParser.combine(LabelLayout.readings(lines)), LabelValues(kcal: 440, prot: 8.1, gluc: 68, lip: 14, fibr: nil))
+    }
+
+    func testIngredientsIgnores() {
+        let v = values("Ingrédients : matières grasses 12 %, fibres de blé 2 %, protéines de lait 4 %\nÉnergie 1845 kJ / 440 kcal\nLipides 14 g\nGlucides 68 g\nFibres 3,8 g\nProtéines 8,1 g")
+        XCTAssertEqual(v, LabelValues(kcal: 440, prot: 8.1, gluc: 68, lip: 14, fibr: 3.8))
+    }
+
+    func testValeursEnUnePhrase() {
+        let v = values("Pour 100 g : Énergie 1845 kJ / 440 kcal ; Matières grasses 14 g, dont acides gras\nsaturés 6,2 g ; Glucides 68 g, dont sucres 27 g ; Fibres 3,8 g ; Protéines 8,1 g ; Sel 0,65 g.")
+        XCTAssertEqual(v, LabelValues(kcal: 440, prot: 8.1, gluc: 68, lip: 14, fibr: 3.8))
+    }
+
+    /// Les chiffres lus par l'IA seule doivent être confirmés par une deuxième lecture et par les calories.
+    func testChiffresDeLIAConfirmes() throws {
+        let rules = [LabelParser.parse("Pour 100 g\nÉnergie 645 kJ / 153 kcal\nMatières grasses\nGlucides\nProtéines")]
+        let good = LabelParser.parse("Énergie 153 kcal\nMatières grasses 4,3 g\nGlucides 22 g\nProtéines 8,0 g")
+        let bad = LabelParser.parse("Énergie 153 kcal\nMatières grasses 4,3 g\nGlucides 52 g\nProtéines 8,0 g")
+        let full = LabelValues(kcal: 153, prot: 8, gluc: 22, lip: 4.3, fibr: nil)
+        let empty = LabelValues(kcal: 153, prot: nil, gluc: nil, lip: nil, fibr: nil)
+        XCTAssertEqual(LabelResult(readings: rules, ai: [good, good])?.per100, full)
+        XCTAssertEqual(LabelResult(readings: rules, ai: [good])?.per100, empty)
+        XCTAssertEqual(LabelResult(readings: rules, ai: [bad, bad])?.per100, empty)
+        XCTAssertNil(try XCTUnwrap(LabelResult(readings: rules, ai: [good, bad])).per100.gluc)
+    }
+
     func testTexteSansValeur() {
         XCTAssertNil(LabelResult(readings: [LabelParser.parse("Ingrédients : lait, ferments")]))
         XCTAssertNil(LabelResult(readings: []))

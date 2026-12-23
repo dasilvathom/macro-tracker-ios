@@ -1,3 +1,6 @@
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 import ImageIO
 import PhotosUI
 import SwiftUI
@@ -50,7 +53,7 @@ final class FoodDraft: ObservableObject {
         defer { reading = false }
 
         let result: Result<LabelResult?, Error> = await Task.detached(priority: .userInitiated) {
-            Result { try LabelPhoto.read(data) }
+            do { return .success(try await LabelPhoto.read(data)) } catch { return .failure(error) }
         }.value
 
         switch result {
@@ -58,7 +61,7 @@ final class FoodDraft: ObservableObject {
             message = "Lecture de la photo impossible."
             messageIsWarning = true
         case .success(nil):
-            message = "Je n'ai pas trouvé de valeurs. Reprends la photo plus près et bien droite."
+            message = "Je n'ai pas trouvé de valeurs. Reprends la photo plus près et bien droite." + LabelPhoto.hint
             messageIsWarning = true
         case .success(let found?):
             labelName = typed.isEmpty ? "Aliment (étiquette)" : typed
@@ -67,6 +70,7 @@ final class FoodDraft: ObservableObject {
             let partial = found.per100.foundCount < LabelValues.main.count
             var text = partial ? "Lu en partie : vérifie et complète les valeurs avant d'ajouter." : "Étiquette lue : vérifie les valeurs avant d'ajouter."
             if found.convertedFromPortion, let p = found.portion { text += " Valeurs lues pour 1 \(p.name), recalculées pour 100 g." }
+            if partial { text += LabelPhoto.hint }
             message = text
             messageIsWarning = partial
         }
@@ -90,13 +94,23 @@ final class FoodDraft: ObservableObject {
 enum LabelPhoto {
     struct Unreadable: Error {}
 
+    /// Conseil ajouté à une lecture incomplète quand Apple Intelligence, qui relit la photo, est désactivé sur cet iPhone.
+    static var hint: String {
+        #if canImport(FoundationModels)
+        if #available(iOS 27, *), SystemLanguageModel.default.availability == .unavailable(.appleIntelligenceNotEnabled) {
+            return " Pour une meilleure lecture, active Apple Intelligence dans Réglages."
+        }
+        #endif
+        return ""
+    }
+
     /// Ouvre la photo (JPEG, HEIC…) avec son orientation et lit l'étiquette.
-    static func read(_ data: Data?) throws -> LabelResult? {
+    static func read(_ data: Data?) async throws -> LabelResult? {
         guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw Unreadable() }
         let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let raw = (info?[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
-        return try LabelVision.read(image, orientation: CGImagePropertyOrientation(rawValue: raw) ?? .up)
+        return try await LabelVision.read(image, orientation: CGImagePropertyOrientation(rawValue: raw) ?? .up)
     }
 }
 

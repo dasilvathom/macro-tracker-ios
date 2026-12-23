@@ -77,6 +77,7 @@ struct LabelReading {
     var portion: Portion?
     /// L'étiquette mentionne « 100 g » ou « 100 ml ». Sinon les valeurs sont peut-être par portion.
     var has100: Bool
+    var hasFibreLine = false
     var weight = 1.0
 
     func best(_ f: LabelField) -> Double? {
@@ -195,22 +196,39 @@ enum LabelParser {
 
     // MARK: Lignes du tableau
 
-    private static let firstNumber = Regex2(#"(?:^|[\s:(/|<])<?\s*(\d+(?:\.\d+)?)"#)
+    private static let firstNumber = Regex2(#"(?:^|[\s:(/|<])<?\s*(\d+(?:\.\d+)?)(?![\d.]*\s*%)"#)
     private static let onlyNumbers = Regex2(#"^[<\s\d.,gmq%]+$"#)
-    private static let subLine = Regex2(#"\bdont\b|\bof which\b|satur|sucre|sugar"#)
-    private static let fat = Regex2(#"matieres? .rasses?|l[i1l]p[i1l]des|graisses|\bfat\b"#)
-    private static let carbs = Regex2(#"glucides|gl[a-z]{0,2}c[a-z]{0,2}des|hydrates de carbone|carbohydrates?"#)
-    private static let fibres = Regex2(#"fibres?( alimentaires)?|fibre"#)
-    private static let proteins = Regex2(#"p?roteines?|proteins?"#)
-    private static let sugars = Regex2(#"sucres?|sugars?"#)
-    private static let saturated = Regex2(#"satur"#)
+    private static let subLine = Regex2(#"\bdont\b|\bof which\b|satur|sucre|sugar|\bdavon\b|\bdi cui\b|\bde l[ao]s cuales\b|\bwaarvan\b|\btrans\b"#)
+    private static let fat = Regex2(#"matieres? .rasses?|l[i1l]p[i1l]des|graisses|\bfat\b|\bfett\b|\bvetten\b|\bgrassi\b|\bgrasas?\b"#)
+    private static let carbs = Regex2(#"glucides|gl[a-z]{0,2}c[a-z]{0,2}des|h[iy]drat[eo]s de carbono?|carbohydrates?|kohlenhydrate|koolhydraten|carboidrati"#)
+    private static let fibres = Regex2(#"fibres?( alimentaires)?|fibras?( alimentaria)?|fiber|ballaststoffe|vezels"#)
+    private static let proteins = Regex2(#"p?roteines?|proteins?|proteinas?|eiwei(?:ß|ss|b|s)?|eiwitten"#)
+    private static let sugars = Regex2(#"sucres?|sugars?|zucker|zuccheri|azucares|suikers"#)
+    private static let saturated = Regex2(#"satur|satt?igte?|verzadigd"#)
     private static let hundred = Regex2(#"\b100(\s?(g|gr|ml|9|q))?\b|\b1009\b"#)
+
+    private static let energyValue = Regex2(#"\d\s*k\s*(?:j|ca[l1i])|\bk\s*(?:j|cal)\W*\d|(?:energ|brennwert|calori)\D*\d"#)
+    private static let nutrient = #"(?:energie|valeur energetique|matieres? grasses?|lipides|dont|glucides|fibres|proteines|sel\b)"#
+    private static let pair = Regex2(nutrient + #"[^\d;]{0,40}\d"#)
+    private static let beforeNutrient = Regex2(#"[\s;,.(]+(?="# + nutrient + ")")
+
+    /// Valeurs écrites en une phrase (« … ; Glucides 68 g, dont sucres 27 g ; … ») : une ligne par nutriment.
+    static func splitSentences(_ lines: [String]) -> [String] {
+        guard let i = lines.firstIndex(where: { pair.all(in: $0).count >= 2 }) else { return lines }
+        return lines[..<i] + beforeNutrient.replace(lines[i...].joined(separator: " "), "\n").split(separator: "\n").map(String.init)
+    }
 
     /// Le premier nombre de chaque ligne est retenu : la première colonne est en général « pour 100 g ».
     static func parse(_ text: String, weight: Double = 1) -> LabelReading {
-        let lines = cleanLines(text)
+        let all = splitSentences(cleanLines(text))
+        // Le tableau commence à l'énergie : avant, « protéines de lait 4 % » vient de la liste des ingrédients
+        let table = all.firstIndex { energyValue.test($0) } ?? 0
 
         func find(_ re: Regex2, exclude: Regex2? = nil) -> [Candidate] {
+            let c = find(re, exclude: exclude, in: Array(all[table...]))
+            return c.isEmpty ? find(re, exclude: exclude, in: Array(all[..<table])) : c
+        }
+        func find(_ re: Regex2, exclude: Regex2?, in lines: [String]) -> [Candidate] {
             for (i, l) in lines.enumerated() {
                 guard let m = re.first(in: l) else { continue }
                 if let ex = exclude, ex.test(l) { continue }
@@ -227,7 +245,7 @@ enum LabelParser {
 
         return LabelReading(
             candidates: [
-                .kcal: energy(lines),
+                .kcal: energy(all),
                 .lip: find(fat, exclude: subLine),
                 .gluc: find(carbs, exclude: subLine),
                 .fibr: find(fibres),
@@ -235,18 +253,20 @@ enum LabelParser {
                 .sugars: find(sugars),
                 .saturated: find(saturated),
             ],
-            portion: portion(lines),
-            has100: lines.contains { hundred.test($0) },
+            portion: portion(all),
+            has100: all.contains { hundred.test($0) },
+            hasFibreLine: all[table...].contains(where: fibres.test),
             weight: weight)
     }
 
     // MARK: Énergie
 
-    private static let energyLine = Regex2(#"energ|k\s*ca[l1i]|\bkj\b"#)
+    private static let energyLine = Regex2(#"energ|brennwert|calori|k\s*ca[l1i]|\bkj\b"#)
     private static let anyNumber = Regex2(#"\d+(?:\.\d+)?"#)
     private static let borderNumber = Regex2(#"^1\d{2,}"#)
     private static let beforeKcal = Regex2(#"(\d+(?:\.\d+)?)\s*k\s*ca[l1i]"#)
     private static let afterKcal = Regex2(#"k\s*ca[l1i]\w*\s*[:=]?\s*(\d+(?:\.\d+)?)\b"#)
+    private static let calories = Regex2(#"^calories\s+(\d+)\b"#)
     private static let beforeKJ = Regex2(#"(\d+(?:\.\d+)?)\s*k\s*j"#)
     private static let afterKJ = Regex2(#"\bk\s*j\s*[:=]?\s*(\d+(?:\.\d+)?)"#)
 
@@ -272,6 +292,7 @@ enum LabelParser {
                 break
             }
             if let raw = afterKcal.first(in: l)?.groups[1], let v = Double(raw) { add(v, 0.8); break }
+            if let raw = calories.first(in: l)?.groups[1], let v = Double(raw) { add(v, 1); break }
         }
         if out.items.isEmpty {
             for l in lines {
@@ -291,6 +312,7 @@ enum LabelParser {
     private static let portionPatterns = [
         Regex2(#"\b(?:par|pour|per)\s+(?:1\s+|une?\s+)?([a-z]{3,}(?:\s[a-z]{3,})?)\s*(?:de\s*|=\s*)?\(?\s*(\d+(?:\.\d+)?)\s*(?:g|gr|9)\b"#),
         Regex2(#"\b1\s+([a-z]{3,})\s*(?:=|:|de)\s*(\d+(?:\.\d+)?)\s*(?:g|gr)\b"#),
+        Regex2(#"\b(serving) size\D.*\((\d+(?:\.\d+)?)\s*g\)"#),
         Regex2(#"\b(portion|part)\s+(?:de\s*)?\(?\s*(\d+(?:\.\d+)?)\s*(?:g|gr)\b"#),
     ]
 
@@ -365,6 +387,23 @@ enum LabelParser {
         return v
     }
 
+    /// L'IA peut inventer un chiffre. Une valeur que le texte reconnu ne contient pas n'est gardée que si deux lectures
+    /// de l'IA la donnent et si les calories, lues dans le texte, confirment l'ensemble. Renvoie les valeurs à vider.
+    static func unproven(_ v: LabelValues, rules: [LabelReading], ai: [LabelReading]) -> [MacroKey] {
+        func count(_ readings: [LabelReading], _ f: LabelField, _ x: Double) -> Int {
+            readings.filter { ($0.candidates[f] ?? []).contains { $0.value == x && $0.weight >= 1 } }.count
+        }
+        let fields: [(MacroKey, LabelField)] = [(.kcal, .kcal), (.prot, .prot), (.gluc, .gluc), (.lip, .lip), (.fibr, .fibr)]
+        var energyAgrees = false
+        if let kcal = v.kcal, let est = v.estimatedKcal, count(rules, .kcal, kcal) > 0 { energyAgrees = abs(kcal - est) <= est * 0.05 + 4 }
+        return fields.compactMap { k, f in
+            guard let x = v[k], count(rules, f, x) == 0 else { return nil }
+            // Les fibres pèsent trop peu dans les calories pour être confirmées ainsi : il faut au moins avoir lu leur nom
+            let named = k != .fibr || rules.contains(where: \.hasFibreLine)
+            return energyAgrees && named && count(ai, f, x) >= 2 ? nil : k
+        }
+    }
+
     /// Lecture sûre : tout est trouvé, cohérent avec l'énergie, et chaque valeur a été lue telle quelle au moins deux fois.
     static func isConfident(_ v: LabelValues, _ readings: [LabelReading]) -> Bool {
         guard v.foundCount == LabelValues.main.count, let kcal = v.kcal, let est = v.estimatedKcal,
@@ -383,9 +422,14 @@ struct LabelResult: Equatable {
     /// Les valeurs étaient données par portion et ont été ramenées à 100 g.
     var convertedFromPortion = false
 
-    /// nil si aucune valeur n'a été trouvée.
-    init?(readings: [LabelReading]) {
+    /// nil si aucune valeur n'a été trouvée. `ai` : lectures de la photo par Apple Intelligence.
+    init?(readings rules: [LabelReading], ai: [LabelReading] = []) {
+        let readings = rules + ai
         per100 = LabelParser.combine(readings)
+        if !ai.isEmpty {
+            for k in LabelParser.unproven(per100, rules: rules, ai: ai) { per100[k] = nil }
+            if per100.kcal == nil { per100.kcal = LabelParser.combine(rules).kcal ?? per100.estimatedKcal?.rounded() }
+        }
         guard per100.foundCount > 0 else { return nil }
         var counts: [(Portion, Int)] = []
         for p in readings.compactMap(\.portion) {
