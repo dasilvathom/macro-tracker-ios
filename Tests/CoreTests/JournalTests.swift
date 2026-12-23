@@ -151,6 +151,20 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(all.past(before: "2026-01-10").map(\.id), ["2026-01-09", "2026-01-03"])
     }
 
+    func testDepensesDUnJour() throws {
+        let start = Date(timeIntervalSince1970: 0)
+        let session = GymSession(id: "a", title: "", start: start, end: start.addingTimeInterval(3600), sets: 0, volumeKg: 0)
+        let both = try XCTUnwrap(DayExpense(walkSteps: 10_000, sessions: [session], weightKg: 70, heightCm: 175))
+        XCTAssertEqual(try XCTUnwrap(both.walk), 253.575, accuracy: 0.001)
+        XCTAssertEqual(both.sport, 175)
+        XCTAssertEqual(both.total, 428.575, accuracy: 0.001)
+        // Un jour de repos compte pour 0, une donnée inconnue reste inconnue
+        XCTAssertEqual(DayExpense(walkSteps: nil, sessions: [], weightKg: 70, heightCm: 175)?.total, 0)
+        XCTAssertNil(DayExpense(walkSteps: 10_000, sessions: nil, weightKg: 70, heightCm: 175)?.sport)
+        XCTAssertNil(DayExpense(walkSteps: nil, sessions: nil, weightKg: 70, heightCm: 175))
+        XCTAssertNil(DayExpense(walkSteps: 10_000, sessions: [session], weightKg: nil, heightCm: 175))
+    }
+
     func testDates() {
         XCTAssertEqual(DateKey.adding(-7, to: "2027-01-03"), "2026-12-27")
         XCTAssertEqual(DateKey.adding(1, to: "2028-02-28"), "2028-02-29")

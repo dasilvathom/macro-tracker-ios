@@ -31,6 +31,23 @@ extension [GymSession] {
     }
 }
 
+/// Dépense estimée d'un jour, en plus du repos : marche et séances de sport.
+struct DayExpense: Equatable {
+    /// nil si les pas ne sont pas connus.
+    let walk: Double?
+    /// nil si les séances ne sont pas connues, 0 s'il n'y en a pas eu.
+    let sport: Double?
+    var total: Double { (walk ?? 0) + (sport ?? 0) }
+
+    /// `walkSteps` : pas du jour, sans ceux faits pendant les séances. nil si rien ne peut être estimé.
+    init?(walkSteps: Int?, sessions: [GymSession]?, weightKg: Double?, heightCm: Double?) {
+        guard let w = weightKg, StepCalories.weightRange.contains(w) else { return nil }
+        walk = walkSteps.flatMap { StepCalories(steps: $0, weightKg: w, heightCm: heightCm)?.kcal }
+        sport = sessions.map { $0.reduce(0) { $0 + ($1.kcal(weightKg: w) ?? 0) } }
+        if walk == nil && sport == nil { return nil }
+    }
+}
+
 /// Réponse de `GET https://api.hevyapp.com/v1/workouts`, réduite à ce que l'app utilise.
 enum HevyResponse {
     static func page(from data: Data) throws -> (sessions: [GymSession], pageCount: Int) {

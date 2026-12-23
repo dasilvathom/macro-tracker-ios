@@ -7,6 +7,7 @@ final class HevyService: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var error: String?
     @Published private var recent: [GymSession] = []
+    private var loaded = false
 
     private static let maxPages = 5
 
@@ -14,7 +15,8 @@ final class HevyService: ObservableObject {
         recent.filter { Calendar.current.isDateInToday($0.start) }.sorted { $0.start < $1.start }
     }
 
-    func past(before today: String) -> [GymSession] { recent.past(before: today) }
+    /// nil tant que Hevy n'a pas répondu : « pas de séance » serait faux.
+    func past(before today: String) -> [GymSession]? { loaded ? recent.past(before: today) : nil }
 
     /// Essaie la clé et ne la garde que si Hevy l'accepte.
     func connect(key: String) async -> Bool {
@@ -31,6 +33,7 @@ final class HevyService: ObservableObject {
     func disconnect() {
         HevyKey.delete()
         connected = false
+        loaded = false
         recent = []
         error = nil
     }
@@ -66,6 +69,7 @@ final class HevyService: ObservableObject {
                 if number >= page.pageCount { break }
                 if let last = page.sessions.last, DateKey.from(last.start) < oldest { break }
             }
+            loaded = true
             recent = found
             return true
         } catch is DecodingError {

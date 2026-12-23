@@ -27,6 +27,9 @@ final class StepsService: ObservableObject {
     /// Pas faits pendant les séances Hevy du jour : leurs calories sont déjà dans celles de la séance.
     @Published private(set) var sessionSteps = 0
 
+    /// Pas des jours passés, sans ceux faits pendant les séances. Un jour absent n'a pas pu être lu.
+    @Published private(set) var pastWalk: [String: Int] = [:]
+
     private let pedometer = CMPedometer()
     #if SANTE
     private let health = HKHealthStore()
@@ -79,6 +82,38 @@ final class StepsService: ObservableObject {
                 state = .unavailable("Lecture des pas impossible pour le moment.")
             }
         }
+    }
+
+    /// Lit les pas de jours passés, dans Santé si elle répond, sinon avec le podomètre.
+    func readPast(days: [String], sessions: [GymSession]) async {
+        #if SANTE
+        if await authorizeHealth() {
+            let found = await past(days, sessions, read: healthSteps)
+            // Que des zéros : lecture sans doute refusée, comme pour les pas du jour
+            if found.values.contains(where: { $0 > 0 }) {
+                if !Task.isCancelled { pastWalk = found }
+                return
+            }
+        }
+        #endif
+        guard CMPedometer.isStepCountingAvailable() else { return }
+        // L'iPhone ne garde que 7 jours de pas : le jour le plus ancien serait incomplet
+        let limit = Date().addingTimeInterval(-7 * 86400)
+        let complete = days.filter { key in DateKey.date(key).map { Calendar.current.startOfDay(for: $0) >= limit } ?? false }
+        let found = await past(complete, sessions, read: pedometerSteps)
+        if !Task.isCancelled { pastWalk = found }
+    }
+
+    private func past(_ days: [String], _ sessions: [GymSession], read: (Date, Date) async -> Int?) async -> [String: Int] {
+        var result: [String: Int] = [:]
+        for key in days {
+            guard let noon = DateKey.date(key), let day = Calendar.current.dateInterval(of: .day, for: noon),
+                  let n = await read(day.start, day.end) else { continue }
+            var during = 0
+            for s in sessions where DateKey.from(s.start) == key { during += await read(s.start, s.end) ?? 0 }
+            result[key] = max(n - during, 0)
+        }
+        return result
     }
 
     private func pedometerSteps(from start: Date, to end: Date) async -> Int? {

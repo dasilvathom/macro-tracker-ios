@@ -130,7 +130,6 @@ extension UIApplication {
 struct MacroGrid: View {
     let eaten: Macros
     let targets: Macros
-    var average = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -147,14 +146,12 @@ struct MacroGrid: View {
             HStack {
                 Text(k.name).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 Spacer()
-                if !average {
-                    // Le nombre seul à l'écran ; VoiceOver précise ce qu'il représente
-                    let gap = Format.value(abs(t - v)) + k.unit
-                    Text(over ? "+\(gap)" : gap)
-                        .accessibilityLabel("\(gap) \(over ? "en plus" : k == .kcal ? "restantes" : "restants")")
-                        .font(.caption2).foregroundStyle(over ? Theme.over(k) : .secondary)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                }
+                // Le nombre seul à l'écran ; VoiceOver précise ce qu'il représente
+                let gap = Format.value(abs(t - v)) + k.unit
+                Text(over ? "+\(gap)" : gap)
+                    .accessibilityLabel("\(gap) \(over ? "en plus" : k == .kcal ? "restantes" : "restants")")
+                    .font(.caption2).foregroundStyle(over ? Theme.over(k) : .secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Format.value(v) + k.unit).font(.title2.weight(.semibold)).foregroundStyle(over ? Theme.over(k) : .primary)

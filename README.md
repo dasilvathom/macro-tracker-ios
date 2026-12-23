@@ -38,7 +38,7 @@ C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle
 
 ## Calories des séances Hevy
 
-L'app lit chez Hevy tes séances du jour et celles des 7 derniers jours (dans « 7 jours »), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
+L'app lit chez Hevy tes séances du jour et celles des 7 derniers jours (comptées avec les pas dans les dépenses de « 7 jours »), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
 
 - calories = 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
@@ -48,4 +48,4 @@ L'app lit chez Hevy tes séances du jour et celles des 7 derniers jours (dans «
 - `MacroTracker/Core` : calculs, historique et lecture d'étiquette. Se teste avec `swift test`.
 - `MacroTracker/App` : écrans, enregistrement, pas.
 - `UITests` : parcours dans le simulateur, lancé sur GitHub à chaque pull request.
-- À chaque changement, mettre à jour `MacroTracker/App/AppInfo.swift`.
+- À chaque version installée, mettre à jour la date de `MacroTracker/App/AppInfo.swift`. Le numéro de version ne change que sur demande.
