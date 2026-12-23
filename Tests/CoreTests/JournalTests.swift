@@ -120,18 +120,23 @@ final class JournalTests: XCTestCase {
     }
 
     func testSeanceHevy() throws {
-        let t = Date(timeIntervalSince1970: 1_800_000_000)
-        let hour = GymSession(start: t, end: t.addingTimeInterval(3600))
-        XCTAssertEqual(hour.minutes, 60)
-        XCTAssertEqual(try XCTUnwrap(hour.kcal(weightKg: 70)), 175, accuracy: 0.001)
-        XCTAssertNil(hour.kcal(weightKg: nil))
-        // Le chiffre de Santé passe avant l'estimation, sauf s'il vaut 0
-        let measured = GymSession(start: t.addingTimeInterval(60), end: t.addingTimeInterval(3500), healthKcal: 240)
-        XCTAssertEqual(measured.kcal(weightKg: nil), 240)
-        XCTAssertNil(GymSession(start: t, end: t, healthKcal: 0).healthKcal)
-        // Même séance écrite deux fois : une seule reste. Une autre séance plus tard est gardée.
-        let evening = GymSession(start: t.addingTimeInterval(9000), end: t.addingTimeInterval(10_000))
-        XCTAssertEqual(GymSession.withoutOverlaps([evening, hour, measured]), [measured, evening])
+        let json = """
+        {"page":1,"page_count":4,"workouts":[
+          {"id":"a","title":"Dos","start_time":"2026-01-05T12:00:00+00:00","end_time":"2026-01-05T13:00:00+00:00",
+           "exercises":[{"title":"Tirage","sets":[{"weight_kg":50,"reps":12},{"weight_kg":32.5,"reps":10}]},
+                        {"title":"Planche","sets":[{"weight_kg":null,"reps":null,"duration_seconds":60}]}]},
+          {"id":"b","title":null,"start_time":"2026-01-04T12:00:00.500Z","end_time":"2026-01-04T12:30:00.500Z","exercises":[]},
+          {"id":"c","title":"Date illisible","start_time":"hier","end_time":"hier"}]}
+        """
+        let all = try HevyResponse.sessions(from: Data(json.utf8))
+        XCTAssertEqual(all.map(\.id), ["a", "b"])
+        XCTAssertEqual(all[0].minutes, 60)
+        XCTAssertEqual(all[0].sets, 3)
+        XCTAssertEqual(all[0].volumeKg, 925)
+        XCTAssertEqual(try XCTUnwrap(all[0].kcal(weightKg: 70)), 175, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(all[1].kcal(weightKg: 70)), 87.5, accuracy: 0.001)
+        XCTAssertNil(all[0].kcal(weightKg: nil))
+        XCTAssertThrowsError(try HevyResponse.sessions(from: Data("{}".utf8)))
     }
 
     func testDates() {

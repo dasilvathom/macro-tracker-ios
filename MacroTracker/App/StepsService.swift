@@ -24,17 +24,12 @@ final class StepsService: ObservableObject {
     /// Dernier poids et dernière taille trouvés dans Santé (vide sans accès à Santé).
     @Published private(set) var body = BodyMeasures()
 
-    /// Séances Hevy du jour trouvées dans Santé.
-    @Published private(set) var sessions: [GymSession] = []
-    /// Pas faits pendant ces séances : leurs calories sont déjà dans celles de la séance.
+    /// Pas faits pendant les séances Hevy du jour : leurs calories sont déjà dans celles de la séance.
     @Published private(set) var sessionSteps = 0
 
     private let pedometer = CMPedometer()
     #if SANTE
-    static let readsHealth = true
     private let health = HKHealthStore()
-    #else
-    static let readsHealth = false
     #endif
 
     /// Demande l'accès si besoin (iOS ne pose la question qu'une fois par donnée), puis lit le poids et la taille.
@@ -47,8 +42,8 @@ final class StepsService: ObservableObject {
         #endif
     }
 
-    /// Lit les pas et les séances depuis minuit, et au passage le poids et la taille.
-    func refresh() async {
+    /// Lit les pas depuis minuit (dont ceux faits pendant les séances), et au passage le poids et la taille.
+    func refresh(sessions: [GymSession]) async {
         if case .ready = state {} else { state = .loading }
         let now = Date()
         let start = Calendar.current.startOfDay(for: now)
@@ -56,17 +51,14 @@ final class StepsService: ObservableObject {
         await readBody()
 
         #if SANTE
-        let today = await hevySessions(from: start, to: now)
         // iOS ne dit jamais si la lecture a été refusée : on reçoit alors 0 pas, d'où le passage au podomètre
         if let n = await healthSteps(from: start, to: now), n > 0 {
             var during = 0
-            for s in today { during += await healthSteps(from: s.start, to: s.end) ?? 0 }
-            sessions = today
+            for s in sessions { during += await healthSteps(from: s.start, to: s.end) ?? 0 }
             sessionSteps = min(during, n)
             state = .ready(steps: n, source: .health)
             return
         }
-        sessions = today
         #endif
         sessionSteps = 0
 
@@ -102,7 +94,6 @@ final class StepsService: ObservableObject {
         guard HKHealthStore.isHealthDataAvailable() else { return false }
         let types: Set<HKObjectType> = [
             HKQuantityType(.stepCount), HKQuantityType(.bodyMass), HKQuantityType(.height),
-            HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned),
         ]
         do { try await health.requestAuthorization(toShare: [], read: types) } catch { return false }
         return true
@@ -118,29 +109,6 @@ final class StepsService: ObservableObject {
                 sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
             ) { _, samples, _ in
                 continuation.resume(returning: (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit))
-            }
-            health.execute(query)
-        }
-    }
-
-    /// Séances commencées aujourd'hui et écrites dans Santé par Hevy.
-    private func hevySessions(from start: Date, to end: Date) async -> [GymSession] {
-        guard HKHealthStore.isHealthDataAvailable() else { return [] }
-        return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(
-                sampleType: .workoutType(),
-                predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-                limit: HKObjectQueryNoLimit,
-                sortDescriptors: nil
-            ) { _, samples, _ in
-                let found = (samples as? [HKWorkout] ?? []).filter {
-                    let source = $0.sourceRevision.source
-                    return "\(source.name) \(source.bundleIdentifier)".localizedCaseInsensitiveContains("hevy")
-                }.map {
-                    let energy = $0.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
-                    return GymSession(start: $0.startDate, end: $0.endDate, healthKcal: energy?.doubleValue(for: .kilocalorie()))
-                }
-                continuation.resume(returning: GymSession.withoutOverlaps(found))
             }
             health.execute(query)
         }

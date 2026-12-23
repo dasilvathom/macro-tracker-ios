@@ -4,6 +4,7 @@ import SwiftUI
 struct MacroTrackerApp: App {
     @StateObject private var store = Store()
     @StateObject private var steps = StepsService()
+    @StateObject private var hevy = HevyService()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -11,13 +12,14 @@ struct MacroTrackerApp: App {
             HomeView()
                 .environmentObject(store)
                 .environmentObject(steps)
+                .environmentObject(hevy)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .tint(Theme.blue)
         }
         .onChange(of: phase) { newPhase in
             guard newPhase == .active else { return }
             store.refreshDay()
-            if store.journal.settings.stepsEnabled { Task { await store.refresh(steps) } }
+            Task { await store.refresh(steps, hevy) }
         }
     }
 }

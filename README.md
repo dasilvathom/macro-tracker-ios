@@ -38,9 +38,9 @@ C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle
 
 ## Calories des séances Hevy
 
-Avec **Macros avec Santé**, l'app lit les séances du jour que Hevy écrit dans Santé. Dans Hevy : Profil, réglages, Apple Health, Connecter. Hevy n'envoie que les séances faites après la connexion.
+L'app lit tes séances du jour chez Hevy, avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
 
-- calories = celles que Santé donne pour la séance ; à défaut, 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
+- calories = 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
 
 ## Pour modifier le code
