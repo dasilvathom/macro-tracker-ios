@@ -128,7 +128,9 @@ final class JournalTests: XCTestCase {
           {"id":"b","title":null,"start_time":"2026-01-04T12:00:00.500Z","end_time":"2026-01-04T12:30:00.500Z","exercises":[]},
           {"id":"c","title":"Date illisible","start_time":"hier","end_time":"hier"}]}
         """
-        let all = try HevyResponse.sessions(from: Data(json.utf8))
+        let page = try HevyResponse.page(from: Data(json.utf8))
+        let all = page.sessions
+        XCTAssertEqual(page.pageCount, 4)
         XCTAssertEqual(all.map(\.id), ["a", "b"])
         XCTAssertEqual(all[0].minutes, 60)
         XCTAssertEqual(all[0].sets, 3)
@@ -136,7 +138,17 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(all[0].kcal(weightKg: 70)), 175, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(all[1].kcal(weightKg: 70)), 87.5, accuracy: 0.001)
         XCTAssertNil(all[0].kcal(weightKg: nil))
-        XCTAssertThrowsError(try HevyResponse.sessions(from: Data("{}".utf8)))
+        XCTAssertThrowsError(try HevyResponse.page(from: Data("{}".utf8)))
+    }
+
+    func testSeancesDesSeptJoursPasses() throws {
+        func session(_ key: String) throws -> GymSession {
+            let d = try XCTUnwrap(DateKey.date(key))
+            return GymSession(id: key, title: "", start: d, end: d.addingTimeInterval(3600), sets: 0, volumeKg: 0)
+        }
+        // Aujourd'hui (le 10) et le huitième jour (le 2) sont laissés de côté
+        let all = try ["2026-01-02", "2026-01-03", "2026-01-09", "2026-01-10"].map(session)
+        XCTAssertEqual(all.past(before: "2026-01-10").map(\.id), ["2026-01-09", "2026-01-03"])
     }
 
     func testDates() {

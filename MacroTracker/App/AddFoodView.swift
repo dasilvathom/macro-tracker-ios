@@ -123,10 +123,6 @@ struct LabelCard: View {
                     Button("Choisir une photo") { showLibrary = true }
                 }
 
-                if draft.label == nil {
-                    Text("Cadre le tableau « pour 100 g », net et sans reflet. La lecture se fait sur ton iPhone, rien n'est envoyé.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
                 if let m = draft.message {
                     HStack(spacing: 8) {
                         if draft.reading { ProgressView() }

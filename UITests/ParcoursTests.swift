@@ -32,7 +32,7 @@ final class ParcoursTests: XCTestCase {
 
     func testAjoutReglagesEtRelance() {
         app.buttons["Barre"].tap()
-        XCTAssertTrue(app.staticTexts["1 600"].exists || app.staticTexts["1600"].exists, "calories restantes")
+        XCTAssertTrue(app.staticTexts["1600 restantes"].exists, "calories restantes")
         capture("1-accueil")
 
         let name = app.textFields["Nom de l'aliment"]

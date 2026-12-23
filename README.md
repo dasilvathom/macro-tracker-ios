@@ -38,7 +38,7 @@ C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle
 
 ## Calories des séances Hevy
 
-L'app lit tes séances du jour chez Hevy, avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
+L'app lit chez Hevy tes séances du jour et celles des 7 derniers jours (dans « 7 jours »), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
 
 - calories = 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche

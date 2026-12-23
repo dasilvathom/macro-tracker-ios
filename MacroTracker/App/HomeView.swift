@@ -9,7 +9,6 @@ struct HomeView: View {
     @EnvironmentObject private var store: Store
     @State private var sheet: Sheet?
     @StateObject private var draft = FoodDraft()
-    @State private var keyboardShown = false
     @FocusState private var focus: FoodField?
 
     private var journal: Journal { store.journal }
@@ -34,12 +33,6 @@ struct HomeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
-            .safeAreaInset(edge: .bottom) {
-                // Clavier ouvert, la barre remonterait au-dessus de lui et cacherait les champs
-                if !keyboardShown { SummaryBar(eaten: journal.totals, targets: journal.targets) }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -141,9 +134,9 @@ struct MacroGrid: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) { tile(.kcal); tile(.prot) }
-            HStack(spacing: 10) { tile(.gluc); tile(.lip) }
-            tile(.fibr)
+            tile(.kcal)
+            HStack(spacing: 10) { tile(.prot); tile(.gluc) }
+            HStack(spacing: 10) { tile(.lip); tile(.fibr) }
         }
     }
 
@@ -155,7 +148,10 @@ struct MacroGrid: View {
                 Text(k.name).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 Spacer()
                 if !average {
-                    Text(over ? "+\(Format.value(v - t))\(k.unit)" : "\(Format.value(t - v))\(k.unit) \(k == .kcal ? "restantes" : "restants")")
+                    // Le nombre seul à l'écran ; VoiceOver précise ce qu'il représente
+                    let gap = Format.value(abs(t - v)) + k.unit
+                    Text(over ? "+\(gap)" : gap)
+                        .accessibilityLabel("\(gap) \(over ? "en plus" : k == .kcal ? "restantes" : "restants")")
                         .font(.caption2).foregroundStyle(over ? Theme.over(k) : .secondary)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -174,29 +170,6 @@ struct MacroGrid: View {
             .frame(height: 5)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct SummaryBar: View {
-    let eaten: Macros
-    let targets: Macros
-
-    var body: some View {
-        HStack {
-            ForEach(MacroKey.allCases) { k in
-                let left = targets[k] - eaten[k]
-                VStack(spacing: 1) {
-                    Text(left < 0 ? "+\(Format.value(-left))\(k.unit)" : "\(Format.value(left))\(k.unit)")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(left < 0 ? Theme.over(k) : .primary)
-                    Text(left < 0 ? "\(k.short.lowercased()) en plus" : "\(k.short.lowercased()) rest.").font(.caption2).foregroundStyle(.secondary)
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .padding(.vertical, 10)
-        .background(.bar)
     }
 }
 

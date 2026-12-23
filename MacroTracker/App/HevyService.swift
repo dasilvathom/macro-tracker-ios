@@ -1,6 +1,6 @@
 import Foundation
 
-/// Séances du jour, lues directement chez Hevy avec la clé API de l'utilisateur (compte Hevy Pro).
+/// Séances du jour et des 7 jours passés, lues directement chez Hevy avec la clé API de l'utilisateur (compte Hevy Pro).
 @MainActor
 final class HevyService: ObservableObject {
     @Published private(set) var connected = HevyKey.read() != nil
@@ -8,9 +8,13 @@ final class HevyService: ObservableObject {
     @Published private(set) var error: String?
     @Published private var recent: [GymSession] = []
 
+    private static let maxPages = 5
+
     var today: [GymSession] {
         recent.filter { Calendar.current.isDateInToday($0.start) }.sorted { $0.start < $1.start }
     }
+
+    func past(before today: String) -> [GymSession] { recent.past(before: today) }
 
     /// Essaie la clé et ne la garde que si Hevy l'accepte.
     func connect(key: String) async -> Bool {
@@ -41,26 +45,42 @@ final class HevyService: ObservableObject {
         loading = true
         error = nil
         defer { loading = false }
-        var request = URLRequest(url: URL(string: "https://api.hevyapp.com/v1/workouts?page=1&pageSize=10")!)
-        request.setValue(key, forHTTPHeaderField: "api-key")
-        request.timeoutInterval = 15
-        request.cachePolicy = .reloadIgnoringLocalCacheData
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
-            case 200:
-                recent = try HevyResponse.sessions(from: data)
-                return true
-            case 401, 403:
-                error = "Hevy refuse cette clé. Vérifie-la, et vérifie que ton abonnement Hevy Pro est actif."
-            case let code:
-                error = "Hevy ne répond pas correctement (erreur \(code)). Réessaie plus tard."
+            // Hevy donne les séances de la plus récente à la plus ancienne, 10 au plus par page
+            let oldest = DateKey.adding(-Journal.historyDays, to: DateKey.from(Date()))
+            var found: [GymSession] = []
+            for number in 1...Self.maxPages {
+                let (data, response) = try await URLSession.shared.data(for: request(page: number, key: key))
+                switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+                case 200:
+                    break
+                case 401, 403:
+                    error = "Hevy refuse cette clé. Vérifie-la, et vérifie que ton abonnement Hevy Pro est actif."
+                    return false
+                case let code:
+                    error = "Hevy ne répond pas correctement (erreur \(code)). Réessaie plus tard."
+                    return false
+                }
+                let page = try HevyResponse.page(from: data)
+                found += page.sessions
+                if number >= page.pageCount { break }
+                if let last = page.sessions.last, DateKey.from(last.start) < oldest { break }
             }
+            recent = found
+            return true
         } catch is DecodingError {
             error = "La réponse de Hevy est illisible."
         } catch {
             self.error = "Connexion à Hevy impossible. Vérifie ta connexion internet."
         }
         return false
+    }
+
+    private func request(page: Int, key: String) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://api.hevyapp.com/v1/workouts?page=\(page)&pageSize=10")!)
+        request.setValue(key, forHTTPHeaderField: "api-key")
+        request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        return request
     }
 }

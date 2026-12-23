@@ -23,10 +23,19 @@ struct GymSession: Equatable, Identifiable {
     }
 }
 
+extension [GymSession] {
+    /// Séances des `Journal.historyDays` jours avant `today`, sans aujourd'hui, de la plus récente à la plus ancienne.
+    func past(before today: String) -> [GymSession] {
+        let first = DateKey.adding(-Journal.historyDays, to: today)
+        return filter { (first..<today).contains(DateKey.from($0.start)) }.sorted { $0.start > $1.start }
+    }
+}
+
 /// Réponse de `GET https://api.hevyapp.com/v1/workouts`, réduite à ce que l'app utilise.
 enum HevyResponse {
-    static func sessions(from data: Data) throws -> [GymSession] {
-        try JSONDecoder().decode(Page.self, from: data).workouts.compactMap { w in
+    static func page(from data: Data) throws -> (sessions: [GymSession], pageCount: Int) {
+        let page = try JSONDecoder().decode(Page.self, from: data)
+        let sessions: [GymSession] = page.workouts.compactMap { w in
             guard let start = date(w.start_time), let end = date(w.end_time), end >= start else { return nil }
             let sets = (w.exercises ?? []).flatMap { $0.sets ?? [] }
             return GymSession(
@@ -38,6 +47,7 @@ enum HevyResponse {
                 volumeKg: sets.reduce(0) { $0 + ($1.weight_kg ?? 0) * ($1.reps ?? 0) }
             )
         }
+        return (sessions, page.page_count ?? 1)
     }
 
     private static func date(_ text: String) -> Date? {
@@ -47,7 +57,10 @@ enum HevyResponse {
         return f.date(from: text)
     }
 
-    private struct Page: Decodable { let workouts: [Workout] }
+    private struct Page: Decodable {
+        let page_count: Int?
+        let workouts: [Workout]
+    }
     private struct Workout: Decodable {
         let id: String
         let title: String?
