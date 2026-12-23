@@ -24,6 +24,7 @@ struct HomeView: View {
                     MacroGrid(eaten: journal.totals, targets: journal.targets)
                     StepsCard()
                     HevyCard()
+                    EnergyCard()
                     presets
                     LabelCard(draft: draft)
                     AddFoodCard(draft: draft, focus: $focus)
@@ -282,9 +283,16 @@ struct BodyForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var weight = ""
     @State private var height = ""
+    @State private var sex: Sex?
+    @State private var birthYear = ""
 
     private var valid: Bool {
         StepCalories(steps: 0, weightKg: Format.number(weight), heightCm: Format.number(height)) != nil
+            && (birthYear.isEmpty || year != nil)
+    }
+
+    private var year: Int? {
+        Int(birthYear).flatMap { DailyEnergy.age(birthYear: $0, today: store.journal.date) == nil ? nil : $0 }
     }
 
     var body: some View {
@@ -295,6 +303,15 @@ struct BodyForm: View {
                     LabeledField(label: "Taille (cm)", text: $height, placeholder: "ex : 175")
                 } footer: {
                     Text("Ils servent à estimer la distance et les calories. Ils restent sur ton iPhone.")
+                }
+                Section {
+                    Picker("Sexe", selection: $sex) {
+                        Text("Non indiqué").tag(Sex?.none)
+                        ForEach(Sex.allCases) { Text($0.label).tag(Sex?.some($0)) }
+                    }
+                    LabeledField(label: "Année de naissance", text: $birthYear, placeholder: "ex : 1980")
+                } footer: {
+                    Text("Seulement pour calculer ta dépense de base (TDEE).")
                 }
                 if steps.body != BodyMeasures() {
                     Section {
@@ -312,6 +329,7 @@ struct BodyForm: View {
                     Button("Enregistrer") {
                         store.update {
                             $0.setBody(weightKg: Format.number(weight), heightCm: Format.number(height), health: steps.body)
+                            $0.setProfile(sex: sex, birthYear: year)
                             if enablesSteps { $0.setSteps(enabled: true) }
                         }
                         dismiss()
@@ -323,6 +341,8 @@ struct BodyForm: View {
             .onAppear {
                 weight = store.journal.settings.weightKg.map { Format.value($0) } ?? ""
                 height = store.journal.settings.heightCm.map { Format.value($0) } ?? ""
+                sex = store.journal.settings.sex
+                birthYear = store.journal.settings.birthYear.map(String.init) ?? ""
             }
         }
         .presentationDetents([.medium, .large])

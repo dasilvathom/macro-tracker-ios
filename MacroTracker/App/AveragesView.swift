@@ -16,17 +16,6 @@ struct AveragesView: View {
         journal.lastDays.filter { journal.pastDays.contains($0) || (expense($0)?.total ?? 0) > 0 }
     }
 
-    /// Ce qui oblige à relire les pas des jours passés.
-    private struct Request: Equatable {
-        let days: [String]
-        let sessions: [GymSession]
-        let enabled: Bool
-    }
-
-    private var request: Request {
-        Request(days: journal.lastDays, sessions: hevy.past(before: journal.date) ?? [], enabled: journal.settings.stepsEnabled)
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -57,9 +46,8 @@ struct AveragesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
         }
-        .task(id: request) {
-            let r = request
-            if r.enabled { await steps.readPast(days: r.days, sessions: r.sessions) }
+        .task(id: PastSteps(journal, hevy)) {
+            await PastSteps(journal, hevy).read(steps)
             if !Task.isCancelled { stepsRead = true }
         }
     }

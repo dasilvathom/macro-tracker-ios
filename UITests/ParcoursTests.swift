@@ -99,5 +99,25 @@ final class ParcoursTests: XCTestCase {
         // Le simulateur ne compte pas les pas : l'app doit le dire au lieu de rester bloquée
         XCTAssertTrue(app.staticTexts["Cet appareil ne compte pas les pas."].waitForExistence(timeout: 15))
         capture("9-pas")
+
+        // Dépense de base : l'app demande ce qui manque
+        let complete = app.buttons["Compléter mes mesures"]
+        reveal(complete)
+        capture("10-depense-a-completer")
+        complete.tap()
+        let sex = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sexe'")).firstMatch
+        XCTAssertTrue(sex.waitForExistence(timeout: 5))
+        reveal(sex)
+        sex.tap()
+        app.buttons["Femme"].tap()
+        let year = app.textFields["Année de naissance"]
+        reveal(year)
+        year.tap()
+        year.typeText("1980")
+        capture("11-mesures-completes")
+        app.buttons["Enregistrer"].tap()
+        // Sans aucun pas connu, pas de chiffre inventé
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aucun pas trouvé'")).firstMatch.waitForExistence(timeout: 15))
+        capture("12-depense")
     }
 }

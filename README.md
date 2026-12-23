@@ -38,10 +38,20 @@ C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle
 
 ## Calories des séances Hevy
 
-L'app lit chez Hevy tes séances du jour et celles des 7 derniers jours (comptées avec les pas dans les dépenses de « 7 jours »), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
+L'app lit chez Hevy tes séances du jour et celles des 30 derniers jours (les 7 derniers comptent dans les dépenses de « 7 jours », les 30 dans la dépense de base), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
 
 - calories = 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
+
+## Dépense de base (TDEE)
+
+C'est la dépense totale d'une journée habituelle. L'app te demande ton sexe et ton année de naissance, qui restent sur l'iPhone.
+
+- métabolisme de base (Mifflin-St Jeor) = 10 × poids en kg + 6,25 × taille en cm - 5 × âge, puis + 5 pour un homme ou - 161 pour une femme
+- niveau d'activité = 1,4 (travail assis) + calories moyennes par jour des pas et des séances sur 30 jours / métabolisme de base
+- dépense de base = métabolisme de base × niveau d'activité
+
+C'est un repère affiché à part : les pas et la séance du jour ne s'y ajoutent pas, et il ne change ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
 ## Pour modifier le code
 

@@ -10,6 +10,9 @@ struct AppSettings: Codable, Equatable {
     /// Valeur corrigée à la main : celle de Santé ne la remplace plus.
     var weightIsManual = false
     var heightIsManual = false
+    /// Demandés seulement pour la dépense de base.
+    var sex: Sex?
+    var birthYear: Int?
 
     init() {}
 
@@ -24,6 +27,8 @@ struct AppSettings: Codable, Equatable {
         heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm)
         weightIsManual = try c.decodeIfPresent(Bool.self, forKey: .weightIsManual) ?? false
         heightIsManual = try c.decodeIfPresent(Bool.self, forKey: .heightIsManual) ?? false
+        sex = try c.decodeIfPresent(Sex.self, forKey: .sex)
+        birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
     }
 
     func targets(for day: DayType) -> Macros { targets[day.rawValue] ?? day.defaultTargets }
@@ -125,6 +130,11 @@ struct Journal: Codable, Equatable {
         settings.heightIsManual = health.heightCm != nil && health.heightCm != heightCm
     }
 
+    mutating func setProfile(sex: Sex?, birthYear: Int?) {
+        settings.sex = sex
+        settings.birthYear = birthYear
+    }
+
     /// Reprend le poids et la taille de Santé, sauf ceux corrigés à la main. Une valeur absente ne change rien.
     mutating func applyHealth(_ m: BodyMeasures) {
         if let w = m.weightKg, !settings.weightIsManual { settings.weightKg = w }
@@ -140,7 +150,7 @@ struct Journal: Codable, Equatable {
     }
 
     /// Les 7 jours avant aujourd'hui, du plus récent au plus ancien, même sans aucun aliment noté.
-    var lastDays: [String] { (1...Self.historyDays).map { DateKey.adding(-$0, to: date) } }
+    var lastDays: [String] { DateKey.before(date, count: Self.historyDays) }
 
     mutating func setExcluded(_ excluded: Bool, _ key: String) { history[key]?.excluded = excluded }
 

@@ -86,6 +86,7 @@ final class JournalTests: XCTestCase {
         var j = Journal(today: "2026-12-22")
         j.add(name: "Barre", macros: meal)
         j.setBody(weightKg: 70, heightCm: 175)
+        j.setProfile(sex: .female, birthYear: 1986)
         XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
         // Réglages d'une version plus ancienne, sans les champs récents
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).presets.count, Preset.defaults.count)
@@ -163,6 +164,33 @@ final class JournalTests: XCTestCase {
         XCTAssertNil(DayExpense(walkSteps: 10_000, sessions: nil, weightKg: 70, heightCm: 175)?.sport)
         XCTAssertNil(DayExpense(walkSteps: nil, sessions: nil, weightKg: 70, heightCm: 175))
         XCTAssertNil(DayExpense(walkSteps: 10_000, sessions: [session], weightKg: nil, heightCm: 175))
+    }
+
+    func testDepenseDeBase() throws {
+        let start = try XCTUnwrap(DateKey.date("2026-01-20"))
+        func session(_ d: Date) -> GymSession { GymSession(id: "\(d)", title: "", start: d, end: d.addingTimeInterval(3600), sets: 0, volumeKg: 0) }
+        // 15 séances d'une heure en 30 jours, plus une aujourd'hui et une trop ancienne, laissées de côté
+        let sessions = (0...14).map { session(start.addingTimeInterval(-Double($0) * 86400)) }
+            + [try XCTUnwrap(DateKey.date("2026-01-31")), try XCTUnwrap(DateKey.date("2025-12-31"))].map(session)
+        // Un jour inconnu ne compte pas pour 0 ; aujourd'hui et les jours trop anciens sont ignorés
+        let walk = ["2026-01-30": 12_000, "2026-01-01": 8_000, "2026-01-31": 90_000, "2025-12-31": 90_000]
+        let a = try XCTUnwrap(Activity(before: "2026-01-31", walk: walk, sessions: sessions, weightKg: 70, heightCm: 175))
+        XCTAssertEqual(a.stepDays, 2)
+        XCTAssertEqual(a.steps, 10_000)
+        XCTAssertEqual(a.sessionsPerWeek, 3.5)
+        XCTAssertEqual(a.kcal, 253.575 + 87.5, accuracy: 0.001)
+
+        func energy(_ year: Int?, _ sex: Sex?) -> DailyEnergy? {
+            DailyEnergy(weightKg: 70, heightCm: 175, birthYear: year, sex: sex, today: "2026-01-31", activity: a)
+        }
+        let e = try XCTUnwrap(energy(1986, .male))
+        XCTAssertEqual(e.basal, 1598.75)
+        XCTAssertEqual(e.total, 1598.75 * 1.4 + 341.075, accuracy: 0.001)
+        XCTAssertEqual(energy(1986, .female)?.basal, 1432.75)
+        XCTAssertNil(energy(nil, .male))
+        XCTAssertNil(energy(1986, nil))
+        XCTAssertNil(energy(86, .male))
+        XCTAssertNil(Activity(before: "2026-01-31", walk: [:], sessions: sessions, weightKg: 70, heightCm: 175))
     }
 
     func testLesSeptJoursPassesMemeVides() {

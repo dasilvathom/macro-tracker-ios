@@ -24,9 +24,9 @@ struct GymSession: Equatable, Identifiable {
 }
 
 extension [GymSession] {
-    /// Séances des `Journal.historyDays` jours avant `today`, sans aujourd'hui, de la plus récente à la plus ancienne.
-    func past(before today: String) -> [GymSession] {
-        let first = DateKey.adding(-Journal.historyDays, to: today)
+    /// Séances des `days` jours avant `today`, sans aujourd'hui, de la plus récente à la plus ancienne.
+    func past(before today: String, days: Int = Journal.historyDays) -> [GymSession] {
+        let first = DateKey.adding(-days, to: today)
         return filter { (first..<today).contains(DateKey.from($0.start)) }.sorted { $0.start > $1.start }
     }
 }

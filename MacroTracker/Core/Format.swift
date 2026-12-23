@@ -48,4 +48,7 @@ enum DateKey {
         guard let d = date(key), let r = calendar.date(byAdding: .day, value: days, to: d) else { return key }
         return from(r)
     }
+
+    /// Les `count` jours avant `key`, du plus récent au plus ancien.
+    static func before(_ key: String, count: Int) -> [String] { (1...count).map { adding(-$0, to: key) } }
 }

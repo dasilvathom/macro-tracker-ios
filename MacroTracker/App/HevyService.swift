@@ -1,6 +1,6 @@
 import Foundation
 
-/// Séances du jour et des 7 jours passés, lues directement chez Hevy avec la clé API de l'utilisateur (compte Hevy Pro).
+/// Séances du jour et des 30 jours passés, lues directement chez Hevy avec la clé API de l'utilisateur (compte Hevy Pro).
 @MainActor
 final class HevyService: ObservableObject {
     @Published private(set) var connected = HevyKey.read() != nil
@@ -16,7 +16,9 @@ final class HevyService: ObservableObject {
     }
 
     /// nil tant que Hevy n'a pas répondu : « pas de séance » serait faux.
-    func past(before today: String) -> [GymSession]? { loaded ? recent.past(before: today) : nil }
+    func past(before today: String, days: Int = Journal.historyDays) -> [GymSession]? {
+        loaded ? recent.past(before: today, days: days) : nil
+    }
 
     /// Essaie la clé et ne la garde que si Hevy l'accepte.
     func connect(key: String) async -> Bool {
@@ -50,7 +52,7 @@ final class HevyService: ObservableObject {
         defer { loading = false }
         do {
             // Hevy donne les séances de la plus récente à la plus ancienne, 10 au plus par page
-            let oldest = DateKey.adding(-Journal.historyDays, to: DateKey.from(Date()))
+            let oldest = DateKey.adding(-Activity.days, to: DateKey.from(Date()))
             var found: [GymSession] = []
             for number in 1...Self.maxPages {
                 let (data, response) = try await URLSession.shared.data(for: request(page: number, key: key))

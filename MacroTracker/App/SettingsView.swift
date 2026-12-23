@@ -57,7 +57,8 @@ struct SettingsView: View {
             if settings.stepsEnabled {
                 Text("Poids : \(Format.optional(settings.weightKg)) kg\(source(steps.body.weightKg, settings.weightKg))").font(.footnote).foregroundStyle(.secondary)
                 Text("Taille : \(Format.optional(settings.heightCm)) cm\(source(steps.body.heightCm, settings.heightCm))").font(.footnote).foregroundStyle(.secondary)
-                Button("Modifier mon poids et ma taille") { editingBody = true }
+                Text("Sexe : \(settings.sex?.label ?? "?") · Année de naissance : \(settings.birthYear.map(String.init) ?? "?")").font(.footnote).foregroundStyle(.secondary)
+                Button("Modifier mes mesures") { editingBody = true }
                 Button("Ne plus afficher les pas", role: .destructive) { store.update { $0.setSteps(enabled: false) } }
             } else {
                 Button("Activer les pas") { Task { if await !store.activate(steps, hevy) { editingBody = true } } }
