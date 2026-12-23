@@ -65,17 +65,40 @@ struct LabeledField: View {
     @Binding var text: String
     var decimal = true
     var placeholder = "0"
+    var focus: FocusState<FoodField?>.Binding?
+    var field: FoodField?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            TextField(placeholder, text: $text)
+            input
                 .keyboardType(decimal ? .decimalPad : .default)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 9))
                 .accessibilityLabel(label)
         }
+    }
+
+    @ViewBuilder private var input: some View {
+        if let focus, let field {
+            TextField(placeholder, text: $text).focused(focus, equals: field)
+        } else {
+            TextField(placeholder, text: $text)
+        }
+    }
+}
+
+/// Champs du formulaire « Ajouter un aliment », dans l'ordre de saisie.
+enum FoodField: Hashable {
+    case name
+    case macro(MacroKey)
+
+    static let order: [FoodField] = [.name] + MacroKey.allCases.map(FoodField.macro)
+
+    var next: FoodField? {
+        guard let i = Self.order.firstIndex(of: self), i + 1 < Self.order.count else { return nil }
+        return Self.order[i + 1]
     }
 }
 

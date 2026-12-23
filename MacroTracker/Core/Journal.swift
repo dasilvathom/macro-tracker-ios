@@ -7,6 +7,9 @@ struct AppSettings: Codable, Equatable {
     var stepsEnabled = false
     var weightKg: Double?
     var heightCm: Double?
+    /// Valeur corrigée à la main : celle de Santé ne la remplace plus.
+    var weightIsManual = false
+    var heightIsManual = false
 
     init() {}
 
@@ -19,6 +22,8 @@ struct AppSettings: Codable, Equatable {
         stepsEnabled = try c.decodeIfPresent(Bool.self, forKey: .stepsEnabled) ?? false
         weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg)
         heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm)
+        weightIsManual = try c.decodeIfPresent(Bool.self, forKey: .weightIsManual) ?? false
+        heightIsManual = try c.decodeIfPresent(Bool.self, forKey: .heightIsManual) ?? false
     }
 
     func targets(for day: DayType) -> Macros { targets[day.rawValue] ?? day.defaultTargets }
@@ -111,9 +116,19 @@ struct Journal: Codable, Equatable {
     mutating func resetPresets() { settings.presets = Preset.defaults }
 
     mutating func setSteps(enabled: Bool) { settings.stepsEnabled = enabled }
-    mutating func setBody(weightKg: Double?, heightCm: Double?) {
+
+    /// Saisie à la main. Une valeur différente de celle de Santé est gardée, même si Santé change ensuite.
+    mutating func setBody(weightKg: Double?, heightCm: Double?, health: BodyMeasures = BodyMeasures()) {
         settings.weightKg = weightKg
         settings.heightCm = heightCm
+        settings.weightIsManual = health.weightKg != nil && health.weightKg != weightKg
+        settings.heightIsManual = health.heightCm != nil && health.heightCm != heightCm
+    }
+
+    /// Reprend le poids et la taille de Santé, sauf ceux corrigés à la main. Une valeur absente ne change rien.
+    mutating func applyHealth(_ m: BodyMeasures) {
+        if let w = m.weightKg, !settings.weightIsManual { settings.weightKg = w }
+        if let h = m.heightCm, !settings.heightIsManual { settings.heightCm = h }
     }
 
     // MARK: Moyennes

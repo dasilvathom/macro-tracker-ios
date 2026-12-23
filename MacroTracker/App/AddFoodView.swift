@@ -203,6 +203,7 @@ struct CameraView: UIViewControllerRepresentable {
 struct AddFoodCard: View {
     @EnvironmentObject private var store: Store
     @ObservedObject var draft: FoodDraft
+    let focus: FocusState<FoodField?>.Binding
 
     private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -210,7 +211,9 @@ struct AddFoodCard: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Ajouter un aliment")
             Card {
-                LabeledField(label: "Nom de l'aliment", text: $draft.name, decimal: false, placeholder: "ex : Poulet grillé 150 g")
+                LabeledField(label: "Nom de l'aliment", text: $draft.name, decimal: false, placeholder: "ex : Poulet grillé 150 g", focus: focus, field: .name)
+                    .submitLabel(.next)
+                    .onSubmit { focus.wrappedValue = .macro(.kcal) }
                 HStack(spacing: 8) { field(.kcal, "Kcal"); field(.prot, "Prot. (g)"); field(.gluc, "Gluc. (g)") }
                 HStack(alignment: .bottom, spacing: 8) {
                     field(.lip, "Lip. (g)")
@@ -225,7 +228,7 @@ struct AddFoodCard: View {
     }
 
     private func field(_ k: MacroKey, _ label: String) -> some View {
-        LabeledField(label: label, text: draft.binding(k))
+        LabeledField(label: label, text: draft.binding(k), focus: focus, field: .macro(k))
     }
 
     private func add() {

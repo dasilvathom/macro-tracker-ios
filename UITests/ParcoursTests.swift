@@ -39,9 +39,8 @@ final class ParcoursTests: XCTestCase {
         reveal(name)
         name.tap()
         name.typeText("Skyr")
-        let kcal = app.textFields["Kcal"]
-        kcal.tap()
-        kcal.typeText("63,5")
+        app.buttons["Suivant"].tap()
+        app.textFields["Kcal"].typeText("63,5")
         app.buttons["OK"].tap()
         reveal(app.buttons["Ajouter"])
         app.buttons["Ajouter"].tap()
@@ -66,14 +65,22 @@ final class ParcoursTests: XCTestCase {
         let button = app.buttons["Photo de l'étiquette"].firstMatch
         reveal(button)
         button.tap()
+        // Quand le simulateur a un appareil photo (iOS 27), l'app demande d'abord d'où vient la photo
+        let library = app.buttons["Choisir une photo"]
+        if library.waitForExistence(timeout: 5) { library.tap() }
         // La photothèque s'affiche dans un autre processus
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30))
         capture("6-phototheque")
-        photo.tap()
+        // La feuille glisse encore quand la photo apparaît
+        let ready = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: photo)
+        _ = XCTWaiter().wait(for: [ready], timeout: 15)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Étiquette lue'")).firstMatch.waitForExistence(timeout: 90))
         capture("7-etiquette")
-        XCTAssertEqual(app.textFields["Prot. (g)"].value as? String, "13,5")
+        // L'étiquette donne 13,5 g pour 100 g et une portion de 40 g : l'app remplit pour une portion
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Pour 100 g : 371 kcal · 13,5 g P'")).firstMatch.exists, "valeurs pour 100 g")
+        XCTAssertEqual(app.textFields["Prot. (g)"].value as? String, "5,4")
     }
 
     func testPasDemandentPoidsEtTaille() {

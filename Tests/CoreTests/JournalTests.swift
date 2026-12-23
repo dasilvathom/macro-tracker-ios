@@ -91,6 +91,54 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).presets.count, Preset.defaults.count)
     }
 
+    func testPoidsEtTailleDeSante() throws {
+        var j = Journal(today: "2026-12-22")
+        j.applyHealth(BodyMeasures(weightKg: 72.44, heightCm: 175))
+        XCTAssertEqual(j.settings.weightKg, 72.4)
+        XCTAssertEqual(j.settings.heightCm, 175)
+        // Santé change : on suit. Santé ne donne rien : on garde.
+        j.applyHealth(BodyMeasures(weightKg: 71))
+        XCTAssertEqual(j.settings.weightKg, 71)
+        XCTAssertEqual(j.settings.heightCm, 175)
+        // Poids corrigé à la main : gardé, mais la taille continue de suivre Santé
+        let health = BodyMeasures(weightKg: 71, heightCm: 175)
+        j.setBody(weightKg: 70, heightCm: 175, health: health)
+        j.applyHealth(BodyMeasures(weightKg: 73, heightCm: 176))
+        XCTAssertEqual(j.settings.weightKg, 70)
+        XCTAssertEqual(j.settings.heightCm, 176)
+        XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
+        // Valeur de Santé reprise dans le formulaire : le suivi recommence
+        j.setBody(weightKg: 73, heightCm: 176, health: BodyMeasures(weightKg: 73, heightCm: 176))
+        j.applyHealth(BodyMeasures(weightKg: 74))
+        XCTAssertEqual(j.settings.weightKg, 74)
+        // Saisi parce que Santé était vide : Santé prend le relais dès qu'elle a une mesure
+        j.setBody(weightKg: 80, heightCm: 180)
+        j.applyHealth(BodyMeasures(weightKg: 79))
+        XCTAssertEqual(j.settings.weightKg, 79)
+        XCTAssertNil(BodyMeasures(weightKg: 5, heightCm: 1.75).weightKg)
+        XCTAssertNil(BodyMeasures(weightKg: 5, heightCm: 1.75).heightCm)
+    }
+
+    func testSeanceHevy() throws {
+        let json = """
+        {"page":1,"page_count":4,"workouts":[
+          {"id":"a","title":"Dos","start_time":"2026-01-05T12:00:00+00:00","end_time":"2026-01-05T13:00:00+00:00",
+           "exercises":[{"title":"Tirage","sets":[{"weight_kg":50,"reps":12},{"weight_kg":32.5,"reps":10}]},
+                        {"title":"Planche","sets":[{"weight_kg":null,"reps":null,"duration_seconds":60}]}]},
+          {"id":"b","title":null,"start_time":"2026-01-04T12:00:00.500Z","end_time":"2026-01-04T12:30:00.500Z","exercises":[]},
+          {"id":"c","title":"Date illisible","start_time":"hier","end_time":"hier"}]}
+        """
+        let all = try HevyResponse.sessions(from: Data(json.utf8))
+        XCTAssertEqual(all.map(\.id), ["a", "b"])
+        XCTAssertEqual(all[0].minutes, 60)
+        XCTAssertEqual(all[0].sets, 3)
+        XCTAssertEqual(all[0].volumeKg, 925)
+        XCTAssertEqual(try XCTUnwrap(all[0].kcal(weightKg: 70)), 175, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(all[1].kcal(weightKg: 70)), 87.5, accuracy: 0.001)
+        XCTAssertNil(all[0].kcal(weightKg: nil))
+        XCTAssertThrowsError(try HevyResponse.sessions(from: Data("{}".utf8)))
+    }
+
     func testDates() {
         XCTAssertEqual(DateKey.adding(-7, to: "2027-01-03"), "2026-12-27")
         XCTAssertEqual(DateKey.adding(1, to: "2028-02-28"), "2028-02-29")

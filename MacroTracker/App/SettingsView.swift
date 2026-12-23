@@ -7,12 +7,15 @@ struct SettingsView: View {
     }
 
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var steps: StepsService
+    @EnvironmentObject private var hevy: HevyService
     @Environment(\.dismiss) private var dismiss
     @State private var tab = Tab.general
     @State private var confirmClear = false
     @State private var confirmTargets = false
     @State private var confirmPresets = false
     @State private var editingBody = false
+    @State private var hevyKey = ""
 
     private var settings: AppSettings { store.journal.settings }
 
@@ -52,11 +55,29 @@ struct SettingsView: View {
         Card {
             Text("Pas du jour").font(.headline)
             if settings.stepsEnabled {
-                Text("Poids : \(Format.optional(settings.weightKg)) kg · Taille : \(Format.optional(settings.heightCm)) cm").font(.footnote).foregroundStyle(.secondary)
+                Text("Poids : \(Format.optional(settings.weightKg)) kg\(source(steps.body.weightKg, settings.weightKg))").font(.footnote).foregroundStyle(.secondary)
+                Text("Taille : \(Format.optional(settings.heightCm)) cm\(source(steps.body.heightCm, settings.heightCm))").font(.footnote).foregroundStyle(.secondary)
                 Button("Modifier mon poids et ma taille") { editingBody = true }
                 Button("Ne plus afficher les pas", role: .destructive) { store.update { $0.setSteps(enabled: false) } }
             } else {
-                Button("Activer les pas") { editingBody = true }
+                Button("Activer les pas") { Task { if await !store.activate(steps, hevy) { editingBody = true } } }
+            }
+        }
+        Card {
+            Text("Séances Hevy").font(.headline)
+            if hevy.connected {
+                Text("Clé API enregistrée sur cet iPhone. La séance du jour s'affiche sous les pas.").font(.footnote).foregroundStyle(.secondary)
+                Button("Retirer ma clé Hevy", role: .destructive) { Task { await store.disconnect(hevy, steps) } }
+            } else {
+                Text("Colle ta clé API pour voir les calories estimées de ta séance. Elle se crée sur hevy.com, dans Settings puis Developer, avec un compte Hevy Pro. Elle reste dans le trousseau de cet iPhone et n'est envoyée qu'à Hevy.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                SecureField("Clé API Hevy", text: $hevyKey)
+                    .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button(hevy.loading ? "Vérification…" : "Connecter Hevy") {
+                    Task { if await store.connect(hevy, key: hevyKey, steps) { hevyKey = "" } }
+                }
+                .disabled(hevy.loading || hevyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let error = hevy.error { Text(error).font(.footnote).foregroundStyle(.red) }
             }
         }
         Card {
@@ -69,6 +90,10 @@ struct SettingsView: View {
                     Button("Réinitialiser", role: .destructive) { store.update { $0.clearDay() } }
                 }
         }
+    }
+
+    private func source(_ health: Double?, _ used: Double?) -> String {
+        health != nil && health == used ? " (lu dans Santé)" : ""
     }
 
     @ViewBuilder private var targets: some View {
