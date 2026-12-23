@@ -204,18 +204,12 @@ struct StepsCard: View {
         case .unavailable(let message):
             Text(message).font(.footnote).foregroundStyle(.secondary)
             Button("Réessayer") { Task { await store.refresh(steps, hevy) } }
-        case .ready(let n, let source):
+        case .ready(let n, _):
             if let c = StepCalories(steps: n - steps.sessionSteps, weightKg: settings.weightKg, heightCm: settings.heightCm) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(n.formatted(.number.locale(Locale(identifier: "fr_FR")))) pas").font(.title2.weight(.semibold))
                     Spacer()
                     Text("≈ \(Format.value(c.kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.amber)
-                }
-                Text("Environ \(Format.value(c.km)) km. Estimation de la marche seule, en plus de ta dépense au repos. Source : \(source.rawValue).")
-                    .font(.caption).foregroundStyle(.secondary)
-                if steps.sessionSteps > 0 {
-                    Text("Les \(steps.sessionSteps) pas faits pendant ta séance sont comptés dans la séance, pas dans la marche.")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
             } else {
                 Text("\(n) pas").font(.title2.weight(.semibold))
@@ -251,9 +245,6 @@ struct HevyCard: View {
                         }
                     } else if weight == nil {
                         Button("Indiquer mon poids et ma taille") { editing = true }
-                    } else {
-                        Text("Estimation d'après la durée et ton poids, en plus de ta dépense au repos.")
-                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -261,16 +252,14 @@ struct HevyCard: View {
         }
     }
 
-    @ViewBuilder private func row(_ s: GymSession) -> some View {
+    private func row(_ s: GymSession) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(s.title.isEmpty ? "Séance" : s.title).font(.headline)
+            Text("\(s.minutes) min").font(.title2.weight(.semibold))
             Spacer()
             if let kcal = s.kcal(weightKg: weight) {
                 Text("≈ \(Format.value(kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.amber)
             }
         }
-        Text("\(s.minutes) min · \(s.sets) série\(s.sets > 1 ? "s" : "") · \(Int(s.volumeKg.rounded()).formatted(.number.locale(Locale(identifier: "fr_FR")))) kg soulevés")
-            .font(.footnote).foregroundStyle(.secondary)
     }
 }
 
