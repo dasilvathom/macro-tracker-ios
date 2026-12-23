@@ -55,8 +55,9 @@ struct HomeView: View {
     }
 
     private var title: String {
+        // JJ/MM/AA
         let d = DateKey.date(journal.date) ?? Date()
-        return d.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR"))).capitalizedFirst
+        return d.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).locale(Locale(identifier: "fr_FR")))
     }
 
     private var dayPicker: some View {
