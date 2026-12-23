@@ -37,8 +37,8 @@ struct HomeView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("7 jours") { sheet = .averages } }
-                ToolbarItem(placement: .navigationBarTrailing) { Button("Réglages") { sheet = .settings } }
+                ToolbarItem(placement: .navigationBarLeading) { Button { sheet = .averages } label: { Image(systemName: "clock.arrow.circlepath") }.accessibilityLabel("7 jours") }
+                ToolbarItem(placement: .navigationBarTrailing) { Button { sheet = .settings } label: { Image(systemName: "gearshape") }.accessibilityLabel("Réglages") }
                 ToolbarItemGroup(placement: .keyboard) {
                     // Passer au champ suivant le fait défiler au-dessus du clavier
                     if let next = focus?.next { Button("Suivant") { focus = next } }

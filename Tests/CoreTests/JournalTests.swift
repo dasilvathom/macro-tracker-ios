@@ -263,6 +263,17 @@ final class JournalTests: XCTestCase {
         XCTAssertNil(Activity(before: "2026-01-31", walk: [:], sessions: sessions, weightKg: 70, heightCm: 175))
     }
 
+    func testPoidsMoyen() throws {
+        func weighIn(_ key: String, _ kg: Double) throws -> WeighIn { WeighIn(date: try XCTUnwrap(DateKey.date(key)), kg: kg) }
+        // Deux pesées le même jour comptent pour un seul jour ; le 7e jour (le 25) compte, le 8e (le 24) non
+        let all = try [weighIn("2026-01-31", 70), weighIn("2026-01-31", 72), weighIn("2026-01-25", 73),
+                       weighIn("2026-01-24", 78), weighIn("2026-01-02", 78), weighIn("2026-01-01", 200), weighIn("2026-01-30", 5)]
+        XCTAssertEqual(try XCTUnwrap(all.average(days: 7, until: "2026-01-31")), 72, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(all.average(days: 30, until: "2026-01-31")), 75, accuracy: 0.001)
+        XCTAssertNil(all.average(days: 7, until: "2026-03-15"))
+        XCTAssertNil([WeighIn]().average(days: 30, until: "2026-01-31"))
+    }
+
     func testLesSeptJoursPassesMemeVides() {
         let j = Journal(today: "2026-01-03")
         XCTAssertEqual(j.pastDays, [])

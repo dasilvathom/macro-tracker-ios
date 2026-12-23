@@ -28,10 +28,12 @@ struct AveragesView: View {
                                 .foregroundStyle(.secondary).padding(.top, 40)
                             notes
                         }
+                        weight
                     } else {
                         SectionTitle("Moyenne par jour")
                         average
                         notes
+                        weight
                         SectionTitle("Jour par jour")
                         if !journal.pastDays.isEmpty {
                             Text("Désactive un jour mal rempli pour le retirer de la moyenne.").font(.footnote).foregroundStyle(.secondary)
@@ -46,6 +48,7 @@ struct AveragesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
         }
+        .task { await steps.readWeighIns() }
         .task(id: PastSteps(journal, hevy)) {
             await PastSteps(journal, hevy).read(steps)
             if !Task.isCancelled { stepsRead = true }
@@ -88,6 +91,29 @@ struct AveragesView: View {
             Button("Réessayer") { Task { await store.refresh(steps, hevy) } }
         }
     }
+
+    // MARK: Poids
+
+    /// Moyenne des pesées de Santé, aujourd'hui compris.
+    @ViewBuilder private var weight: some View {
+        SectionTitle("Poids moyen")
+        Card {
+            if let all = steps.weighIns {
+                let month = all.average(days: 30, until: journal.date)
+                HStack(alignment: .top, spacing: 8) {
+                    column("7 derniers jours", kilos(all.average(days: 7, until: journal.date)), .title2.weight(.semibold))
+                    column("30 derniers jours", kilos(month), .title2.weight(.semibold))
+                }
+                if month == nil {
+                    Text("Aucune pesée trouvée dans Santé sur les 30 derniers jours.").font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+    }
+
+    private func kilos(_ v: Double?) -> String { v.map { "\(Format.value($0)) kg" } ?? "–" }
 
     // MARK: Un jour
 

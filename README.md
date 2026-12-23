@@ -68,6 +68,10 @@ Le déficit ou le surplus du jour = calories des aliments notés - dépense d'au
 
 Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
+## Poids moyen
+
+« 7 jours » affiche la moyenne des pesées de Santé sur les 7 et les 30 derniers jours, aujourd'hui compris. Chaque jour pesé compte autant, même avec plusieurs pesées. Un tiret signifie qu'il n'y a aucune pesée. Ces moyennes ne servent pas aux calculs de calories.
+
 ## Pour modifier le code
 
 - `MacroTracker/Core` : calculs, historique et lecture d'étiquette. Se teste avec `swift test`.

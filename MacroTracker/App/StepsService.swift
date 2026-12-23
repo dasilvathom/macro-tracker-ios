@@ -30,6 +30,9 @@ final class StepsService: ObservableObject {
     /// Pas des jours passés, sans ceux faits pendant les séances. Un jour absent n'a pas pu être lu.
     @Published private(set) var pastWalk: [String: Int] = [:]
 
+    /// Pesées des 30 derniers jours trouvées dans Santé. nil tant qu'elles n'ont pas été lues.
+    @Published private(set) var weighIns: [WeighIn]?
+
     private let pedometer = CMPedometer()
     #if SANTE
     private let health = HKHealthStore()
@@ -43,6 +46,15 @@ final class StepsService: ObservableObject {
         async let height = latest(.height, unit: .meterUnit(with: .centi))
         body = await BodyMeasures(weightKg: weight, heightCm: height)
         #endif
+    }
+
+    /// Lit les pesées des 30 derniers jours. Vide sans accès à Santé.
+    func readWeighIns() async {
+        var found: [WeighIn] = []
+        #if SANTE
+        if await authorizeHealth() { found = await weights(since: Date().addingTimeInterval(-31 * 86400)) }
+        #endif
+        if !Task.isCancelled { weighIns = found }
     }
 
     /// Lit les pas depuis minuit (dont ceux faits pendant les séances), et au passage le poids et la taille.
@@ -144,6 +156,22 @@ final class StepsService: ObservableObject {
                 sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
             ) { _, samples, _ in
                 continuation.resume(returning: (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit))
+            }
+            health.execute(query)
+        }
+    }
+
+    private func weights(since start: Date) async -> [WeighIn] {
+        await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKQuantityType(.bodyMass),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: nil),
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { _, samples, _ in
+                continuation.resume(returning: (samples ?? []).compactMap { $0 as? HKQuantitySample }.map {
+                    WeighIn(date: $0.startDate, kg: $0.quantity.doubleValue(for: .gramUnit(with: .kilo)))
+                })
             }
             health.execute(query)
         }
