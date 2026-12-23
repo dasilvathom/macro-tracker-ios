@@ -89,7 +89,7 @@ final class StepsService: ObservableObject {
         } else {
             switch CMPedometer.authorizationStatus() {
             case .denied, .restricted:
-                state = .unavailable("Accès aux pas refusé. Autorise « Mouvements et forme » pour Macros dans les Réglages de l'iPhone.")
+                state = .unavailable("Accès aux pas refusé. Autorise « Mouvements et forme » pour Kalo dans les Réglages de l'iPhone.")
             default:
                 state = .unavailable("Lecture des pas impossible pour le moment.")
             }

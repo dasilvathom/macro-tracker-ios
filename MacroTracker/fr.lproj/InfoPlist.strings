@@ -1,2 +1,4 @@
 /* Texte affiché par iOS quand l'app demande l'accès à Santé. */
 "NSHealthShareUsageDescription" = "Pour lire tes pas du jour, ton poids et ta taille, et estimer les calories dépensées.";
+/* Nom affiché sous l'icône et dans les Réglages de l'iPhone. */
+"CFBundleDisplayName" = "Kalo";

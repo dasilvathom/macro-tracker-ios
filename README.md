@@ -1,4 +1,4 @@
-# Macros, l'app iPhone
+# Kalo, l'app iPhone
 
 Elle reprend l'[appli web](https://github.com/dasilvathom/macro-tracker) : journal du jour, raccourcis, objectifs par type de jour, moyennes sur 7 jours. Elle lit en plus les étiquettes avec l'outil de reconnaissance de texte d'Apple et compte les pas du jour. Tout reste sur l'iPhone.
 
