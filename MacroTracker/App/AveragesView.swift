@@ -69,9 +69,6 @@ struct AveragesView: View {
                        spent: mean(expenses), gap: mean(gaps.map(Double.init)),
                        font: .title2.weight(.semibold))
             }
-            // Un jour sans aliment noté ne compte pas pour 0 calorie
-            Text("Sans aujourd'hui. Calories et protéines : \(count(a?.days ?? 0)) avec des aliments notés. Dépense : \(count(expenses.count)). Déficit ou surplus : \(count(gaps.count)).")
-                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -119,7 +116,7 @@ struct AveragesView: View {
             column(name, t.map { "\(Format.value($0.average)) kg" } ?? "–", .title2.weight(.semibold))
             if let change = t?.change, let direction = t?.direction {
                 Label("\(direction.rawValue) \(change > 0 ? "+" : "")\(Format.value(change)) kg", systemImage: symbol(direction))
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
                     .lineLimit(1).minimumScaleFactor(0.6)
             } else {
                 Text("–").font(.subheadline).foregroundStyle(.secondary).accessibilityLabel("Tendance inconnue")
@@ -193,17 +190,15 @@ struct AveragesView: View {
         return "Activité : " + parts.joined(separator: " · ")
     }
 
-    private func count(_ n: Int) -> String { "\(n) jour\(n > 1 ? "s" : "")" }
-
     private func values(kcal: Double?, prot: Double?, spent: Double?, gap: Double?, font: Font) -> some View {
         VStack(spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 column("Calories", kcal.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font)
-                column("Dépense", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.amber)
+                column("Dépense", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.accent)
             }
             HStack(alignment: .top, spacing: 8) {
                 column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
-                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: Theme.blue)
+                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: Theme.accent)
             }
         }
     }

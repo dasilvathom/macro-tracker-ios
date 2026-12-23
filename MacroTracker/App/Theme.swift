@@ -7,8 +7,12 @@ enum Theme {
     static let blue = Color(hex: 0x378ADD)
     static let amber = Color(hex: 0xE07B1A)
     static let red = Color(hex: 0xE24B4A)
+    /// Couleur unique des boutons, des icônes et des chiffres estimés (dépense, déficit, tendance du poids).
+    /// Les autres couleurs sont réservées aux macros et aux alertes.
+    static let accent = blue
     static let background = Color(light: 0xF5F5F0, dark: 0x111111)
     static let card = Color(light: 0xFFFFFF, dark: 0x1E1E1E)
+    static let border = Color(light: 0xDCDCD4, dark: 0x3A3A3A)
 
     static func bar(_ k: MacroKey) -> Color {
         switch k {
@@ -48,6 +52,7 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border, lineWidth: 1))
     }
 }
 

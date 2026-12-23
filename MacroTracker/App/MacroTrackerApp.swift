@@ -14,7 +14,7 @@ struct MacroTrackerApp: App {
                 .environmentObject(steps)
                 .environmentObject(hevy)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
-                .tint(Theme.blue)
+                .tint(Theme.accent)
                 .task(id: phase) {
                     while phase == .active {
                         try? await Task.sleep(nanoseconds: 60_000_000_000)
