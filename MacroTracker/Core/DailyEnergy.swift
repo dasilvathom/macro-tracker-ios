@@ -6,6 +6,16 @@ enum Sex: String, Codable, CaseIterable, Identifiable {
     var label: String { self == .male ? "Homme" : "Femme" }
 }
 
+/// Période en cours. Elle dit seulement si un déficit ou un surplus est une bonne nouvelle.
+enum Phase: String, Codable, CaseIterable, Identifiable {
+    case cut, bulk
+    var id: String { rawValue }
+    var label: String { self == .cut ? "Sèche" : "Prise de masse" }
+
+    /// `gap` : calories mangées moins dépensées.
+    func isGood(_ gap: Double) -> Bool { self == .cut ? gap <= 0 : gap >= 0 }
+}
+
 /// Activité moyenne par jour sur les `days` derniers jours, sans aujourd'hui qui n'est pas fini.
 struct Activity: Equatable {
     static let days = 30

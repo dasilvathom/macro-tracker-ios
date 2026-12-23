@@ -13,6 +13,7 @@ struct AppSettings: Codable, Equatable {
     /// Demandés seulement pour la dépense de base.
     var sex: Sex?
     var birthYear: Int?
+    var phase = Phase.cut
 
     init() {}
 
@@ -29,6 +30,7 @@ struct AppSettings: Codable, Equatable {
         heightIsManual = try c.decodeIfPresent(Bool.self, forKey: .heightIsManual) ?? false
         sex = try c.decodeIfPresent(Sex.self, forKey: .sex)
         birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
+        phase = try c.decodeIfPresent(Phase.self, forKey: .phase) ?? .cut
     }
 
     func targets(for day: DayType) -> Macros { targets[day.rawValue] ?? day.defaultTargets }
@@ -129,6 +131,8 @@ struct Journal: Codable, Equatable {
         settings.weightIsManual = health.weightKg != nil && health.weightKg != weightKg
         settings.heightIsManual = health.heightCm != nil && health.heightCm != heightCm
     }
+
+    mutating func setPhase(_ phase: Phase) { settings.phase = phase }
 
     mutating func setProfile(sex: Sex?, birthYear: Int?) {
         settings.sex = sex

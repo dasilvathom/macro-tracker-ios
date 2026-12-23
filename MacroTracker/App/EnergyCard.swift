@@ -74,7 +74,7 @@ struct EnergyCard: View {
             note("Déficit ou surplus : ajoute un aliment pour le voir.")
         } else {
             let gap = DailyEnergy.balance(eaten: journal.totals.kcal, spent: spent)
-            line(gap > 0 ? "Surplus du jour" : "Déficit du jour", Double(abs(gap)), color: Theme.balance(Double(gap)))
+            line(gap > 0 ? "Surplus du jour" : "Déficit du jour", Double(abs(gap)), color: Theme.balance(Double(gap), settings.phase))
         }
     }
 

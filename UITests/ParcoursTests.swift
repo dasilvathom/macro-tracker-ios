@@ -48,6 +48,8 @@ final class ParcoursTests: XCTestCase {
         capture("2-journal")
 
         app.buttons["Réglages"].tap()
+        app.buttons["Prise de masse"].tap()
+        XCTAssertTrue(app.staticTexts["Surplus en vert, déficit en rouge."].waitForExistence(timeout: 5))
         capture("3-reglages")
         app.buttons["Objectifs"].tap()
         capture("4-objectifs")

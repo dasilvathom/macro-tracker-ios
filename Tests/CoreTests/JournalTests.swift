@@ -87,6 +87,7 @@ final class JournalTests: XCTestCase {
         j.add(name: "Barre", macros: meal)
         j.setBody(weightKg: 70, heightCm: 175)
         j.setProfile(sex: .female, birthYear: 1986)
+        j.setPhase(.bulk)
         XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
         // Réglages d'une version plus ancienne, sans les champs récents
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).presets.count, Preset.defaults.count)
@@ -261,6 +262,20 @@ final class JournalTests: XCTestCase {
         XCTAssertNil(energy(1986, nil))
         XCTAssertNil(energy(86, .male))
         XCTAssertNil(Activity(before: "2026-01-31", walk: [:], sessions: sessions, weightKg: 70, heightCm: 175))
+    }
+
+    func testSecheOuPriseDeMasse() throws {
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).phase, .cut)
+        XCTAssertTrue(Phase.cut.isGood(-300))
+        XCTAssertFalse(Phase.cut.isGood(300))
+        XCTAssertTrue(Phase.bulk.isGood(300))
+        XCTAssertFalse(Phase.bulk.isGood(-300))
+        // Les objectifs et le type de jour ne bougent pas
+        var j = Journal(today: "2026-12-22")
+        let before = (j.targets, j.day)
+        j.setPhase(.bulk)
+        XCTAssertEqual(j.targets, before.0)
+        XCTAssertEqual(j.day, before.1)
     }
 
     func testPoidsMoyenEtTendance() throws {

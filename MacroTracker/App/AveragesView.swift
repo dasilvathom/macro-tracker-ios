@@ -198,7 +198,7 @@ struct AveragesView: View {
             }
             HStack(alignment: .top, spacing: 8) {
                 column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
-                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: gap.map(Theme.balance) ?? .primary)
+                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: gap.map { Theme.balance($0, journal.settings.phase) } ?? .primary)
             }
         }
     }

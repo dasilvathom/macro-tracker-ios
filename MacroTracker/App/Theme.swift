@@ -14,8 +14,8 @@ enum Theme {
     static let card = Color(light: 0xFFFFFF, dark: 0x1E1E1E)
     static let border = Color(light: 0xDCDCD4, dark: 0x3A3A3A)
 
-    /// Calories mangées moins dépensées : surplus en rouge, déficit en vert.
-    static func balance(_ gap: Double) -> Color { gap > 0 ? red : green }
+    /// Déficit ou surplus : vert s'il va dans le sens de la période (sèche ou prise de masse), rouge sinon.
+    static func balance(_ gap: Double, _ phase: Phase) -> Color { phase.isGood(gap) ? green : red }
 
     static func bar(_ k: MacroKey) -> Color {
         switch k {
