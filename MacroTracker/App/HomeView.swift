@@ -300,7 +300,7 @@ struct BodyForm: View {
                     }
                     LabeledField(label: "Année de naissance", text: $birthYear, placeholder: "ex : 1980")
                 } footer: {
-                    Text("Seulement pour calculer ta dépense de base (TDEE).")
+                    Text("Seulement pour calculer ta dépense calorique.")
                 }
                 if steps.body != BodyMeasures() {
                     Section {

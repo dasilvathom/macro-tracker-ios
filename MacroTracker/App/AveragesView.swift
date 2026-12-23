@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Les 7 derniers jours, réduits à trois valeurs : calories mangées, protéines et dépenses (pas et sport).
+/// Les 7 derniers jours, réduits à quatre valeurs : calories mangées, protéines, dépense totale et déficit ou surplus.
 struct AveragesView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var steps: StepsService
@@ -60,14 +60,15 @@ struct AveragesView: View {
             Text("Tous les jours sont exclus. Active au moins un jour ci-dessous pour voir la moyenne.").foregroundStyle(.secondary)
         } else {
             let a = journal.average
-            let expenses = days.compactMap { expense($0)?.total }
+            let expenses = days.compactMap(spent)
+            let gaps = days.compactMap(balance)
             Card {
                 values(kcal: a?.eaten.kcal, prot: a?.eaten.prot,
-                       spent: expenses.isEmpty ? nil : expenses.reduce(0, +) / Double(expenses.count),
+                       spent: mean(expenses), gap: mean(gaps.map(Double.init)),
                        font: .title2.weight(.semibold))
             }
             // Un jour sans aliment noté ne compte pas pour 0 calorie
-            Text("Sans aujourd'hui. Calories et protéines : \(count(a?.days ?? 0)) avec des aliments notés. Dépenses : \(count(expenses.count)).")
+            Text("Sans aujourd'hui. Calories et protéines : \(count(a?.days ?? 0)) avec des aliments notés. Dépense : \(count(expenses.count)). Déficit ou surplus : \(count(gaps.count)).")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -79,6 +80,8 @@ struct AveragesView: View {
             Text("Les pas ne sont pas comptés dans les dépenses : active-les sur l'écran d'accueil.").font(.footnote).foregroundStyle(.secondary)
         } else if StepCalories(steps: 0, weightKg: s.weightKg, heightCm: s.heightCm) == nil {
             Text("Indique ton poids et ta taille dans la carte « Pas du jour » pour estimer les dépenses.").font(.footnote).foregroundStyle(.secondary)
+        } else if s.sex == nil || s.birthYear == nil {
+            Text("Complète tes mesures dans la carte « Dépense calorique » pour voir la dépense et le déficit.").font(.footnote).foregroundStyle(.secondary)
         }
         if let error = hevy.error {
             Text(error).font(.footnote).foregroundStyle(.secondary)
@@ -99,7 +102,7 @@ struct AveragesView: View {
                 name
             }
             VStack(alignment: .leading, spacing: 6) {
-                values(kcal: r?.totals.kcal, prot: r?.totals.prot, spent: e?.total, font: .headline)
+                values(kcal: r?.totals.kcal, prot: r?.totals.prot, spent: spent(key), gap: balance(key).map(Double.init), font: .headline)
                 if let e { Text(detail(e)).font(.caption).foregroundStyle(.secondary) }
                 if r == nil { Text("Aucun aliment noté ce jour-là.").font(.caption).foregroundStyle(.secondary) }
             }
@@ -117,20 +120,44 @@ struct AveragesView: View {
         )
     }
 
+    /// Dépense totale du jour, base comprise. nil si une mesure ou les pas de ce jour manquent : elle serait trop basse.
+    private func spent(_ key: String) -> Double? {
+        let s = journal.settings
+        guard let e = expense(key), e.walk != nil,
+              let basal = DailyEnergy.basal(weightKg: s.weightKg, heightCm: s.heightCm, birthYear: s.birthYear, sex: s.sex, today: journal.date)
+        else { return nil }
+        return DailyEnergy.day(basal: basal, e)
+    }
+
+    /// nil sans aliment noté : le jour ne compte pas pour 0 calorie.
+    private func balance(_ key: String) -> Int? {
+        guard let r = journal.history[key], !r.foods.isEmpty, let spent = spent(key) else { return nil }
+        return DailyEnergy.balance(eaten: r.totals.kcal, spent: spent)
+    }
+
+    private func mean(_ values: [Double]) -> Double? {
+        values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+    }
+
     private func detail(_ e: DayExpense) -> String {
         var parts: [String] = []
         if let w = e.walk { parts.append("pas \(Format.value(w, digits: 0)) kcal") }
         if let s = e.sport { parts.append(s > 0 ? "sport \(Format.value(s, digits: 0)) kcal" : "pas de séance") }
-        return "Dépenses : " + parts.joined(separator: " · ")
+        return "Activité : " + parts.joined(separator: " · ")
     }
 
     private func count(_ n: Int) -> String { "\(n) jour\(n > 1 ? "s" : "")" }
 
-    private func values(kcal: Double?, prot: Double?, spent: Double?, font: Font) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            column("Calories", kcal.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font)
-            column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
-            column("Dépenses", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.amber)
+    private func values(kcal: Double?, prot: Double?, spent: Double?, gap: Double?, font: Font) -> some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                column("Calories", kcal.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font)
+                column("Dépense", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.amber)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
+                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: Theme.blue)
+            }
         }
     }
 

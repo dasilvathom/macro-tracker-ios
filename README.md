@@ -48,7 +48,7 @@ L'app lit chez Hevy tes séances du jour et celles des 30 derniers jours (les 7 
 - les MET viennent du [Compendium of Physical Activities 2024](https://pacompendium.com/conditioning-exercise/), sauf celui de l'isolation. Le rythme habituel de 22 séries par heure et le coût des repos sont des hypothèses : le total reste une estimation
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
 
-## Dépense de base (TDEE)
+## Dépense calorique (TDEE)
 
 C'est la dépense totale d'une journée habituelle. L'app te demande ton sexe et ton année de naissance, qui restent sur l'iPhone.
 
@@ -64,7 +64,7 @@ Vérifié le 23/12/2026 avec des sources publiées :
 
 La carte montre aussi la dépense d'aujourd'hui : métabolisme de base × 1,4 pour la journée entière, plus les pas et la séance du jour. Elle monte au fil de la journée (pas relus chaque minute quand l'app est ouverte, séances à chaque retour dans l'app).
 
-Le déficit ou le surplus du jour = calories des aliments notés - dépense d'aujourd'hui.
+Le déficit ou le surplus du jour = calories des aliments notés - dépense d'aujourd'hui. « 7 jours » fait le même calcul pour chaque jour passé (métabolisme de base × 1,4 + pas et séances de ce jour), sauf les jours sans aliment noté ou sans pas connus.
 
 Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 

@@ -39,7 +39,7 @@ struct Activity: Equatable {
 /// - Niveau d'activité : 1,4 pour un travail assis presque sans activité (Black et coll., 1996), augmenté
 ///   de l'activité moyenne des 30 derniers jours, rapportée au métabolisme de base.
 ///
-/// La dépense du jour (`today`) part de la même base sans activité, et y ajoute les pas et la séance du jour
+/// La dépense d'un jour (`day`) part de la même base sans activité, et y ajoute les pas et la séance de ce jour
 /// au lieu de la moyenne des 30 jours : l'activité n'est jamais comptée deux fois.
 /// Ils ne changent ni les objectifs ni les moyennes.
 struct DailyEnergy: Equatable {
@@ -49,23 +49,27 @@ struct DailyEnergy: Equatable {
     let basal: Double
     let level: Double
     var total: Double { basal * level }
-    /// Journée entière assise, jusqu'à minuit, sans pas ni séance.
-    var base: Double { basal * Self.seatedLevel }
 
-    /// Dépense d'aujourd'hui : la base de la journée entière, plus l'activité déjà faite.
-    func today(_ done: DayExpense) -> Double { base + done.total }
+    /// Dépense d'un jour précis : la journée entière assise, jusqu'à minuit, plus les pas et les séances de ce jour.
+    static func day(basal: Double, _ done: DayExpense) -> Double { basal * seatedLevel + done.total }
 
-    /// Calories mangées moins dépense d'aujourd'hui, à partir des valeurs arrondies affichées.
+    /// Calories mangées moins dépense du jour, à partir des valeurs arrondies affichées.
     /// Négatif : déficit. Positif : surplus.
-    func balance(eaten: Double, _ done: DayExpense) -> Int { Int(eaten.rounded()) - Int(today(done).rounded()) }
+    static func balance(eaten: Double, spent: Double) -> Int { Int(eaten.rounded()) - Int(spent.rounded()) }
 
     init?(weightKg: Double?, heightCm: Double?, birthYear: Int?, sex: Sex?, today: String, activity: Activity) {
+        guard let basal = Self.basal(weightKg: weightKg, heightCm: heightCm, birthYear: birthYear, sex: sex, today: today) else { return nil }
+        self.basal = basal
+        level = Self.seatedLevel + activity.kcal / basal
+    }
+
+    /// Métabolisme de base. nil si une mesure manque ou n'est pas plausible.
+    static func basal(weightKg: Double?, heightCm: Double?, birthYear: Int?, sex: Sex?, today: String) -> Double? {
         guard let w = weightKg, StepCalories.weightRange.contains(w),
               let h = heightCm, StepCalories.heightRange.contains(h),
-              let sex, let birthYear, let age = Self.age(birthYear: birthYear, today: today) else { return nil }
-        basal = 10 * w + 6.25 * h - 5 * Double(age) + (sex == .male ? 5 : -161)
-        guard basal > 0 else { return nil }
-        level = Self.seatedLevel + activity.kcal / basal
+              let sex, let birthYear, let age = age(birthYear: birthYear, today: today) else { return nil }
+        let kcal = 10 * w + 6.25 * h - 5 * Double(age) + (sex == .male ? 5 : -161)
+        return kcal > 0 ? kcal : nil
     }
 
     /// À un an près, soit 5 kcal. nil si l'année n'est pas plausible.
