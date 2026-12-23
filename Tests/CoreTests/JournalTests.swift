@@ -250,6 +250,13 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(e.basal, 1598.75)
         XCTAssertEqual(e.total, 1598.75 * 1.4 + 341.075, accuracy: 0.001)
         XCTAssertEqual(energy(1986, .female)?.basal, 1432.75)
+        // Aujourd'hui : la base et l'activité du jour, sans la moyenne des 30 jours
+        let none = try XCTUnwrap(DayExpense(walkSteps: 0, sessions: [], weightKg: 70, heightCm: 175))
+        XCTAssertEqual(e.today(none), 2238.25, accuracy: 0.001)
+        let done = try XCTUnwrap(DayExpense(walkSteps: 10_000, sessions: [sessions[0]], weightKg: 70, heightCm: 175))
+        XCTAssertEqual(e.today(done), 2238.25 + 253.575 + 175, accuracy: 0.001)
+        XCTAssertEqual(e.balance(eaten: 2000, done), -667)
+        XCTAssertEqual(e.balance(eaten: 3000, done), 333)
         XCTAssertNil(energy(nil, .male))
         XCTAssertNil(energy(1986, nil))
         XCTAssertNil(energy(86, .male))

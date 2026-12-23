@@ -15,6 +15,13 @@ struct MacroTrackerApp: App {
                 .environmentObject(hevy)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .tint(Theme.blue)
+                .task(id: phase) {
+                    while phase == .active {
+                        try? await Task.sleep(nanoseconds: 60_000_000_000)
+                        if Task.isCancelled { return }
+                        await store.refreshLive(steps, hevy)
+                    }
+                }
         }
         .onChange(of: phase) { newPhase in
             guard newPhase == .active else { return }

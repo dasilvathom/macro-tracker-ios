@@ -39,7 +39,9 @@ struct Activity: Equatable {
 /// - Niveau d'activité : 1,4 pour un travail assis presque sans activité (Black et coll., 1996), augmenté
 ///   de l'activité moyenne des 30 derniers jours, rapportée au métabolisme de base.
 ///
-/// C'est un repère : les pas et la séance du jour ne s'y ajoutent pas, et il n'entre dans aucun autre calcul.
+/// La dépense du jour (`today`) part de la même base sans activité, et y ajoute les pas et la séance du jour
+/// au lieu de la moyenne des 30 jours : l'activité n'est jamais comptée deux fois.
+/// Ils ne changent ni les objectifs ni les moyennes.
 struct DailyEnergy: Equatable {
     static let seatedLevel = 1.4
     static let ageRange = 15...100
@@ -47,6 +49,15 @@ struct DailyEnergy: Equatable {
     let basal: Double
     let level: Double
     var total: Double { basal * level }
+    /// Journée entière assise, jusqu'à minuit, sans pas ni séance.
+    var base: Double { basal * Self.seatedLevel }
+
+    /// Dépense d'aujourd'hui : la base de la journée entière, plus l'activité déjà faite.
+    func today(_ done: DayExpense) -> Double { base + done.total }
+
+    /// Calories mangées moins dépense d'aujourd'hui, à partir des valeurs arrondies affichées.
+    /// Négatif : déficit. Positif : surplus.
+    func balance(eaten: Double, _ done: DayExpense) -> Int { Int(eaten.rounded()) - Int(today(done).rounded()) }
 
     init?(weightKg: Double?, heightCm: Double?, birthYear: Int?, sex: Sex?, today: String, activity: Activity) {
         guard let w = weightKg, StepCalories.weightRange.contains(w),

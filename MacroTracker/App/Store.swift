@@ -50,6 +50,12 @@ final class Store: ObservableObject {
         if hevy.today != known { await refreshSteps(steps, sessions: hevy.today) }
     }
 
+    /// Relit seulement les pas, pour suivre la journée pendant que l'app est ouverte.
+    func refreshLive(_ steps: StepsService, _ hevy: HevyService) async {
+        refreshDay()
+        await refreshSteps(steps, sessions: hevy.today)
+    }
+
     /// Essaie la clé Hevy, puis complète le poids avec Santé si possible : il sert à estimer les calories.
     func connect(_ hevy: HevyService, key: String, _ steps: StepsService) async -> Bool {
         guard await hevy.connect(key: key) else { return false }

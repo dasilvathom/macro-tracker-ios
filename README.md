@@ -62,7 +62,11 @@ Vérifié le 23/12/2026 avec des sources publiées :
 - la [FAO](https://www.fao.org/4/Y5686e/y5686e07.htm) (tableau 5.1) donne 1,53 pour un employé de bureau qui marche une heure par jour. En remplaçant la marche, le ménage et la cuisine par du temps assis, il reste 1,38 : le 1,4 ne compte donc presque pas de pas, et il n'y a pas de seuil de pas à retirer
 - une [étude sur 11 hommes](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3245484/) donne 1,42 pour 9 000 pas en chambre fermée et 1,73 pour 10 000 pas dans la vie courante. L'app donne environ 1,55, entre les deux
 
-C'est un repère affiché à part : les pas et la séance du jour ne s'y ajoutent pas, et il ne change ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
+La carte montre aussi la dépense d'aujourd'hui : métabolisme de base × 1,4 pour la journée entière, plus les pas et la séance du jour. Elle monte au fil de la journée (pas relus chaque minute quand l'app est ouverte, séances à chaque retour dans l'app).
+
+Le déficit ou le surplus du jour = calories des aliments notés - dépense d'aujourd'hui.
+
+Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
 ## Pour modifier le code
 
