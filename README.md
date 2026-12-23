@@ -40,7 +40,12 @@ C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle
 
 L'app lit chez Hevy tes séances du jour et celles des 30 derniers jours (les 7 derniers comptent dans les dépenses de « 7 jours », les 30 dans la dépense de base), avec une clé API. Il faut un compte Hevy Pro : crée la clé sur https://hevy.com/settings?developer, puis colle-la dans l'app, dans Réglages > Général > Séances Hevy. La clé reste dans le trousseau de l'iPhone. Ne l'écris jamais dans le code : ce dépôt est public.
 
-- calories = 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
+- musculation = poids en kg × (1 × heures hors cardio + coût des séries) + 1 kcal par tonne soulevée, avec un plafond de 5 × poids × heures
+- coût d'une série, selon les muscles que Hevy indique pour l'exercice : 0,136 pour un grand mouvement des jambes ou du corps entier (squat, soulevé de terre, presse), 0,068 pour un développé ou un tirage, 0,045 pour un exercice d'isolation, 0,036 pour les abdominaux. À durée égale, plus de séries donnent donc plus de calories
+- tapis, course et marche = distance en km × poids × 0,5, ou × 1 au-dessus de 7,2 km/h (la pente n'est pas connue)
+- autre cardio (vélo, rameur, elliptique…) = (MET - 1) × poids × durée, et cette durée est retirée de celle de la musculation
+- sans aucun détail dans la séance : 2,5 × poids × heures
+- les MET viennent du [Compendium of Physical Activities 2024](https://pacompendium.com/conditioning-exercise/), sauf celui de l'isolation. Le rythme habituel de 22 séries par heure et le coût des repos sont des hypothèses : le total reste une estimation
 - les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
 
 ## Dépense de base (TDEE)

@@ -8,6 +8,13 @@ final class HevyService: ObservableObject {
     @Published private(set) var error: String?
     @Published private var recent: [GymSession] = []
     private var loaded = false
+    /// Type de chaque exercice déjà vu, gardé sur l'iPhone pour ne pas le redemander à chaque fois.
+    private var kinds: [String: ExerciseKind] = {
+        let saved = UserDefaults.standard.dictionary(forKey: kindsKey) as? [String: String] ?? [:]
+        return saved.compactMapValues(ExerciseKind.init)
+    }()
+
+    private static let kindsKey = "hevyExerciseKinds"
 
     private static let maxPages = 5
 
@@ -37,6 +44,8 @@ final class HevyService: ObservableObject {
         connected = false
         loaded = false
         recent = []
+        kinds = [:]
+        UserDefaults.standard.removeObject(forKey: Self.kindsKey)
         error = nil
     }
 
@@ -55,7 +64,7 @@ final class HevyService: ObservableObject {
             let oldest = DateKey.adding(-Activity.days, to: DateKey.from(Date()))
             var found: [GymSession] = []
             for number in 1...Self.maxPages {
-                let (data, response) = try await URLSession.shared.data(for: request(page: number, key: key))
+                let (data, response) = try await URLSession.shared.data(for: request("workouts", page: number, size: 10, key: key))
                 switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
                 case 200:
                     break
@@ -71,8 +80,9 @@ final class HevyService: ObservableObject {
                 if number >= page.pageCount { break }
                 if let last = page.sessions.last, DateKey.from(last.start) < oldest { break }
             }
+            await learnKinds(of: found, key: key)
             loaded = true
-            recent = found
+            recent = found.map { $0.classified(kinds) }
             return true
         } catch is DecodingError {
             error = "La réponse de Hevy est illisible."
@@ -82,8 +92,28 @@ final class HevyService: ObservableObject {
         return false
     }
 
-    private func request(page: Int, key: String) -> URLRequest {
-        var request = URLRequest(url: URL(string: "https://api.hevyapp.com/v1/workouts?page=\(page)&pageSize=10")!)
+    /// Demande à Hevy les muscles des exercices encore inconnus. En cas d'échec, l'estimation les compte
+    /// comme des exercices moyens, et l'app réessaie à la prochaine lecture.
+    private func learnKinds(of sessions: [GymSession], key: String) async {
+        var missing = Set(sessions.flatMap(\.exercises).map(\.templateID)).subtracting(kinds.keys)
+        guard !missing.isEmpty else { return }
+        var number = 1, pageCount = 1
+        repeat {
+            guard let (data, response) = try? await URLSession.shared.data(for: request("exercise_templates", page: number, size: 100, key: key)),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let page = try? HevyResponse.kinds(from: data) else { break }
+            for id in missing { if let kind = page.kinds[id] { kinds[id] = kind } }
+            missing.subtract(page.kinds.keys)
+            pageCount = page.pageCount
+            number += 1
+        } while !missing.isEmpty && number <= pageCount
+        // Toute la liste a été lue : un exercice absent (supprimé, par exemple) ne sera jamais trouvé
+        if number > pageCount { for id in missing { kinds[id] = .compound } }
+        UserDefaults.standard.set(kinds.mapValues(\.rawValue), forKey: Self.kindsKey)
+    }
+
+    private func request(_ path: String, page: Int, size: Int, key: String) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://api.hevyapp.com/v1/\(path)?page=\(page)&pageSize=\(size)")!)
         request.setValue(key, forHTTPHeaderField: "api-key")
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData

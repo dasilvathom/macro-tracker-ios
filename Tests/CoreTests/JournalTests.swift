@@ -124,8 +124,8 @@ final class JournalTests: XCTestCase {
         let json = """
         {"page":1,"page_count":4,"workouts":[
           {"id":"a","title":"Dos","start_time":"2026-01-05T12:00:00+00:00","end_time":"2026-01-05T13:00:00+00:00",
-           "exercises":[{"title":"Tirage","sets":[{"weight_kg":50,"reps":12},{"weight_kg":32.5,"reps":10}]},
-                        {"title":"Planche","sets":[{"weight_kg":null,"reps":null,"duration_seconds":60}]}]},
+           "exercises":[{"title":"Tirage","exercise_template_id":"T","sets":[{"weight_kg":50,"reps":12},{"weight_kg":32.5,"reps":10}]},
+                        {"title":"Planche","exercise_template_id":"P","sets":[{"weight_kg":null,"reps":null,"duration_seconds":60}]}]},
           {"id":"b","title":null,"start_time":"2026-01-04T12:00:00.500Z","end_time":"2026-01-04T12:30:00.500Z","exercises":[]},
           {"id":"c","title":"Date illisible","start_time":"hier","end_time":"hier"}]}
         """
@@ -134,18 +134,81 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(page.pageCount, 4)
         XCTAssertEqual(all.map(\.id), ["a", "b"])
         XCTAssertEqual(all[0].minutes, 60)
-        XCTAssertEqual(all[0].sets, 3)
-        XCTAssertEqual(all[0].volumeKg, 925)
-        XCTAssertEqual(try XCTUnwrap(all[0].kcal(weightKg: 70)), 175, accuracy: 0.001)
+        XCTAssertEqual(all[0].exercises.map(\.templateID), ["T", "P"])
+        XCTAssertEqual(all[0].exercises[0].sets, [GymSet(weightKg: 50, reps: 12), GymSet(weightKg: 32.5, reps: 10)])
+        XCTAssertEqual(all[0].exercises[1].sets, [GymSet(seconds: 60)])
         XCTAssertEqual(try XCTUnwrap(all[1].kcal(weightKg: 70)), 87.5, accuracy: 0.001)
         XCTAssertNil(all[0].kcal(weightKg: nil))
         XCTAssertThrowsError(try HevyResponse.page(from: Data("{}".utf8)))
     }
 
+    func testTypesDExercices() throws {
+        let json = """
+        {"page":1,"page_count":5,"exercise_templates":[
+          {"id":"squat","primary_muscle_group":"quadriceps","secondary_muscle_groups":["hamstrings","glutes"]},
+          {"id":"burpee","primary_muscle_group":"full_body","secondary_muscle_groups":[]},
+          {"id":"couche","primary_muscle_group":"chest","secondary_muscle_groups":["triceps","shoulders"]},
+          {"id":"curl","primary_muscle_group":"biceps","secondary_muscle_groups":[]},
+          {"id":"legcurl","primary_muscle_group":"hamstrings","secondary_muscle_groups":["calves"]},
+          {"id":"shrug","primary_muscle_group":"traps","secondary_muscle_groups":["neck"]},
+          {"id":"planche","primary_muscle_group":"abdominals"},
+          {"id":"tapis","primary_muscle_group":"cardio","secondary_muscle_groups":[]}]}
+        """
+        let page = try HevyResponse.kinds(from: Data(json.utf8))
+        XCTAssertEqual(page.pageCount, 5)
+        XCTAssertEqual(page.kinds, ["squat": .big, "burpee": .big, "couche": .compound, "curl": .isolation,
+                                    "legcurl": .isolation, "shrug": .isolation, "planche": .core, "tapis": .cardio])
+    }
+
+    func testCaloriesDeSeance() {
+        func ex(_ kind: ExerciseKind?, _ n: Int, _ set: GymSet = GymSet(reps: 10), id: String = "x") -> GymExercise {
+            GymExercise(templateID: id, kind: kind, sets: Array(repeating: set, count: n))
+        }
+        func kcal(_ e: [GymExercise], hours: Double = 1) -> Double { GymEnergy.kcal(exercises: e, hours: hours, weightKg: 70) }
+
+        // Au rythme habituel, on retrouve les MET de référence moins le repos
+        XCTAssertEqual(kcal([ex(.compound, 22)]), 2.5 * 70, accuracy: 0.001)
+        XCTAssertEqual(kcal([ex(.big, 22)]), 4 * 70, accuracy: 0.001)
+        XCTAssertEqual(kcal([ex(nil, 22)]), kcal([ex(.compound, 22)]))
+        XCTAssertEqual(kcal([]), 2.5 * 70)
+        // Type, rythme, charge
+        XCTAssertGreaterThan(kcal([ex(.compound, 20)]), kcal([ex(.isolation, 20)]))
+        XCTAssertGreaterThan(kcal([ex(.isolation, 20)]), kcal([ex(.core, 20)]))
+        XCTAssertGreaterThan(kcal([ex(.compound, 25)]), kcal([ex(.compound, 15)]))
+        XCTAssertEqual(kcal([ex(.compound, 10, GymSet(weightKg: 50, reps: 10))]) - kcal([ex(.compound, 10)]), 5, accuracy: 0.001)
+        XCTAssertEqual(kcal([ex(.big, 60)]), 5 * 70, accuracy: 0.001)
+
+        // Cardio à part : 10 min de tapis à 7,8 km/h, puis à 4,8 km/h, comptées comme les pas
+        let run = ex(.cardio, 1, GymSet(seconds: 600, meters: 1300), id: "243710DE")
+        let walk = ex(.cardio, 1, GymSet(seconds: 600, meters: 800), id: "243710DE")
+        XCTAssertEqual(kcal([run], hours: 0.5), 1.3 * 70, accuracy: 0.001)
+        XCTAssertEqual(kcal([walk], hours: 0.5), 0.4 * 70, accuracy: 0.001)
+        XCTAssertEqual(kcal([ex(nil, 1, GymSet(seconds: 600, meters: 1300), id: "243710DE")], hours: 0.5), 1.3 * 70, accuracy: 0.001)
+        // Sa durée est retirée de celle de la musculation
+        XCTAssertEqual(kcal([ex(.compound, 11), run], hours: 0.5 + 1.0 / 6), kcal([ex(.compound, 11)], hours: 0.5) + 91, accuracy: 0.001)
+        // Vélo sans distance : MET × durée. Plus long que la séance : limité à ses horaires
+        let bike = ex(.cardio, 1, GymSet(seconds: 1800), id: "D8F7F851")
+        XCTAssertEqual(kcal([bike]), 5.8 * 70 / 2, accuracy: 0.001)
+        XCTAssertEqual(kcal([bike], hours: 0.25), 5.8 * 70 / 4, accuracy: 0.001)
+        XCTAssertEqual(kcal([ex(.cardio, 1, GymSet())]), 2.5 * 70)
+    }
+
+    func testMemeDepenseSurTousLesEcrans() throws {
+        let start = try XCTUnwrap(DateKey.date("2026-01-20"))
+        let s = GymSession(id: "a", title: "", start: start, end: start.addingTimeInterval(3000), exercises: [
+            GymExercise(templateID: "squat", kind: nil, sets: Array(repeating: GymSet(weightKg: 80, reps: 10), count: 12)),
+        ]).classified(["squat": .big])
+        XCTAssertEqual(s.exercises[0].kind, .big)
+        let card = try XCTUnwrap(s.kcal(weightKg: 70))
+        XCTAssertEqual(DayExpense(walkSteps: nil, sessions: [s], weightKg: 70, heightCm: 175)?.sport, card)
+        let a = try XCTUnwrap(Activity(before: "2026-01-21", walk: ["2026-01-20": 0], sessions: [s], weightKg: 70, heightCm: 175))
+        XCTAssertEqual(a.kcal, card / 30, accuracy: 0.001)
+    }
+
     func testSeancesDesSeptJoursPasses() throws {
         func session(_ key: String) throws -> GymSession {
             let d = try XCTUnwrap(DateKey.date(key))
-            return GymSession(id: key, title: "", start: d, end: d.addingTimeInterval(3600), sets: 0, volumeKg: 0)
+            return GymSession(id: key, title: "", start: d, end: d.addingTimeInterval(3600))
         }
         // Aujourd'hui (le 10) et le huitième jour (le 2) sont laissés de côté
         let all = try ["2026-01-02", "2026-01-03", "2026-01-09", "2026-01-10"].map(session)
@@ -154,7 +217,7 @@ final class JournalTests: XCTestCase {
 
     func testDepensesDUnJour() throws {
         let start = Date(timeIntervalSince1970: 0)
-        let session = GymSession(id: "a", title: "", start: start, end: start.addingTimeInterval(3600), sets: 0, volumeKg: 0)
+        let session = GymSession(id: "a", title: "", start: start, end: start.addingTimeInterval(3600))
         let both = try XCTUnwrap(DayExpense(walkSteps: 10_000, sessions: [session], weightKg: 70, heightCm: 175))
         XCTAssertEqual(try XCTUnwrap(both.walk), 253.575, accuracy: 0.001)
         XCTAssertEqual(both.sport, 175)
@@ -168,7 +231,7 @@ final class JournalTests: XCTestCase {
 
     func testDepenseDeBase() throws {
         let start = try XCTUnwrap(DateKey.date("2026-01-20"))
-        func session(_ d: Date) -> GymSession { GymSession(id: "\(d)", title: "", start: d, end: d.addingTimeInterval(3600), sets: 0, volumeKg: 0) }
+        func session(_ d: Date) -> GymSession { GymSession(id: "\(d)", title: "", start: d, end: d.addingTimeInterval(3600)) }
         // 15 séances d'une heure en 30 jours, plus une aujourd'hui et une trop ancienne, laissées de côté
         let sessions = (0...14).map { session(start.addingTimeInterval(-Double($0) * 86400)) }
             + [try XCTUnwrap(DateKey.date("2026-01-31")), try XCTUnwrap(DateKey.date("2025-12-31"))].map(session)
