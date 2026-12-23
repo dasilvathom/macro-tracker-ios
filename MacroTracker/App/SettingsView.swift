@@ -7,6 +7,7 @@ struct SettingsView: View {
     }
 
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var steps: StepsService
     @Environment(\.dismiss) private var dismiss
     @State private var tab = Tab.general
     @State private var confirmClear = false
@@ -52,11 +53,16 @@ struct SettingsView: View {
         Card {
             Text("Pas du jour").font(.headline)
             if settings.stepsEnabled {
-                Text("Poids : \(Format.optional(settings.weightKg)) kg · Taille : \(Format.optional(settings.heightCm)) cm").font(.footnote).foregroundStyle(.secondary)
+                Text("Poids : \(Format.optional(settings.weightKg)) kg\(source(steps.body.weightKg, settings.weightKg))").font(.footnote).foregroundStyle(.secondary)
+                Text("Taille : \(Format.optional(settings.heightCm)) cm\(source(steps.body.heightCm, settings.heightCm))").font(.footnote).foregroundStyle(.secondary)
                 Button("Modifier mon poids et ma taille") { editingBody = true }
+                if StepsService.readsHealth {
+                    Text("Séances Hevy : dans Hevy, ouvre Profil, puis les réglages, puis Apple Health, et connecte-le. Tes prochaines séances apparaîtront sous les pas.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Button("Ne plus afficher les pas", role: .destructive) { store.update { $0.setSteps(enabled: false) } }
             } else {
-                Button("Activer les pas") { editingBody = true }
+                Button("Activer les pas") { Task { if await !store.activate(steps) { editingBody = true } } }
             }
         }
         Card {
@@ -69,6 +75,10 @@ struct SettingsView: View {
                     Button("Réinitialiser", role: .destructive) { store.update { $0.clearDay() } }
                 }
         }
+    }
+
+    private func source(_ health: Double?, _ used: Double?) -> String {
+        health != nil && health == used ? " (lu dans Santé)" : ""
     }
 
     @ViewBuilder private var targets: some View {

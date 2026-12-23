@@ -214,9 +214,10 @@ struct StepsCard: View {
             Card {
                 if !settings.stepsEnabled {
                     Text("Compte tes pas et estime les calories dépensées en marchant.").font(.footnote).foregroundStyle(.secondary)
-                    Button("Activer les pas") { editing = true }.buttonStyle(.borderedProminent)
+                    Button("Activer les pas") { Task { if await !store.activate(steps) { editing = true } } }.buttonStyle(.borderedProminent)
                 } else {
                     content
+                    ForEach(steps.sessions, id: \.start) { sessionRow($0) }
                 }
             }
         }
@@ -229,9 +230,9 @@ struct StepsCard: View {
             ProgressView()
         case .unavailable(let message):
             Text(message).font(.footnote).foregroundStyle(.secondary)
-            Button("Réessayer") { Task { await steps.refresh() } }
+            Button("Réessayer") { Task { await store.refresh(steps) } }
         case .ready(let n, let source):
-            if let c = StepCalories(steps: n, weightKg: settings.weightKg, heightCm: settings.heightCm) {
+            if let c = StepCalories(steps: n - steps.sessionSteps, weightKg: settings.weightKg, heightCm: settings.heightCm) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(n.formatted(.number.locale(Locale(identifier: "fr_FR")))) pas").font(.title2.weight(.semibold))
                     Spacer()
@@ -239,6 +240,10 @@ struct StepsCard: View {
                 }
                 Text("Environ \(Format.value(c.km)) km. Estimation de la marche seule, en plus de ta dépense au repos. Source : \(source.rawValue).")
                     .font(.caption).foregroundStyle(.secondary)
+                if steps.sessionSteps > 0 {
+                    Text("Les \(steps.sessionSteps) pas faits pendant ta séance sont comptés dans la séance, pas dans la marche.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             } else {
                 Text("\(n) pas").font(.title2.weight(.semibold))
                 Button("Indiquer mon poids et ma taille") { editing = true }
@@ -247,7 +252,22 @@ struct StepsCard: View {
     }
 }
 
-/// Poids et taille, demandés au moment d'activer les pas.
+extension StepsCard {
+    @ViewBuilder private func sessionRow(_ s: GymSession) -> some View {
+        Divider()
+        HStack(alignment: .firstTextBaseline) {
+            Text("Séance Hevy").font(.headline)
+            Spacer()
+            if let kcal = s.kcal(weightKg: settings.weightKg) {
+                Text("≈ \(Format.value(kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.amber)
+            }
+        }
+        Text("\(s.minutes) min. \(s.healthKcal != nil ? "Calories lues dans Santé." : "Estimation d'après la durée et ton poids, en plus de ta dépense au repos.")")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+/// Poids et taille : demandés si Santé ne les donne pas, et modifiables dans les Réglages.
 struct BodyForm: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var steps: StepsService
@@ -268,6 +288,13 @@ struct BodyForm: View {
                 } footer: {
                     Text("Ils servent à estimer la distance et les calories. Ils restent sur ton iPhone.")
                 }
+                if steps.body != BodyMeasures() {
+                    Section {
+                        Button("Reprendre les valeurs de Santé") { fill(from: steps.body) }
+                    } footer: {
+                        Text("Santé : \(Format.optional(steps.body.weightKg)) kg, \(Format.optional(steps.body.heightCm)) cm. Une valeur que tu changes ici n'est plus mise à jour par Santé.")
+                    }
+                }
             }
             .navigationTitle("Tes mesures")
             .navigationBarTitleDisplayMode(.inline)
@@ -276,11 +303,11 @@ struct BodyForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         store.update {
-                            $0.setBody(weightKg: Format.number(weight), heightCm: Format.number(height))
+                            $0.setBody(weightKg: Format.number(weight), heightCm: Format.number(height), health: steps.body)
                             $0.setSteps(enabled: true)
                         }
                         dismiss()
-                        Task { await steps.refresh() }
+                        Task { await store.refresh(steps) }
                     }
                     .disabled(!valid)
                 }
@@ -291,5 +318,10 @@ struct BodyForm: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private func fill(from m: BodyMeasures) {
+        if let w = m.weightKg { weight = Format.value(w) }
+        if let h = m.heightCm { height = Format.value(h) }
     }
 }

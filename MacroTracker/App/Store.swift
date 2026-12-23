@@ -41,6 +41,29 @@ final class Store: ObservableObject {
         save()
     }
 
+    /// Met à jour les pas, puis le poids et la taille si Santé les donne.
+    func refresh(_ steps: StepsService) async {
+        await steps.refresh()
+        apply(steps.body)
+    }
+
+    /// Active les pas si le poids et la taille sont connus. Renvoie false s'il faut les demander.
+    func activate(_ steps: StepsService) async -> Bool {
+        await steps.readBody()
+        apply(steps.body)
+        let s = journal.settings
+        guard StepCalories(steps: 0, weightKg: s.weightKg, heightCm: s.heightCm) != nil else { return false }
+        update { $0.setSteps(enabled: true) }
+        await refresh(steps)
+        return true
+    }
+
+    private func apply(_ body: BodyMeasures) {
+        var j = journal
+        j.applyHealth(body)
+        if j != journal { update { $0.applyHealth(body) } }
+    }
+
     func refreshDay() {
         if journal.date != DateKey.from(Date()) { update { _ in } }
     }

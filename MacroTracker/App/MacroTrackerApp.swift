@@ -17,7 +17,7 @@ struct MacroTrackerApp: App {
         .onChange(of: phase) { newPhase in
             guard newPhase == .active else { return }
             store.refreshDay()
-            if store.journal.settings.stepsEnabled { Task { await steps.refresh() } }
+            if store.journal.settings.stepsEnabled { Task { await store.refresh(steps) } }
         }
     }
 }

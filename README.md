@@ -29,10 +29,19 @@ Apple fait expirer l'app au bout de 7 jours. Rebranche l'iPhone et clique sur �
 
 ## Calories des pas
 
+Le poids et la taille viennent de Santé, sauf si tu les corriges dans l'app. Sans Santé, l'app te les demande.
+
 - distance = pas × taille × 0,414
 - calories = distance en km × poids en kg × 0,5
 
-C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle ne compte ni la course, ni les côtes, ni la musculation, et elle ne change pas les objectifs du jour.
+C'est une estimation de la marche à plat, en plus de la dépense au repos. Elle ne compte ni la course, ni les côtes, et elle ne change pas les objectifs du jour.
+
+## Calories des séances Hevy
+
+Avec **Macros avec Santé**, l'app lit les séances du jour que Hevy écrit dans Santé. Dans Hevy : Profil, réglages, Apple Health, Connecter. Hevy n'envoie que les séances faites après la connexion.
+
+- calories = celles que Santé donne pour la séance ; à défaut, 2,5 × poids en kg × durée en heures (musculation à 3,5 MET, moins le repos)
+- les pas faits pendant la séance ne sont pas comptés une deuxième fois dans la marche
 
 ## Pour modifier le code
 

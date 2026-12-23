@@ -91,6 +91,49 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).presets.count, Preset.defaults.count)
     }
 
+    func testPoidsEtTailleDeSante() throws {
+        var j = Journal(today: "2026-12-22")
+        j.applyHealth(BodyMeasures(weightKg: 72.44, heightCm: 175))
+        XCTAssertEqual(j.settings.weightKg, 72.4)
+        XCTAssertEqual(j.settings.heightCm, 175)
+        // Santé change : on suit. Santé ne donne rien : on garde.
+        j.applyHealth(BodyMeasures(weightKg: 71))
+        XCTAssertEqual(j.settings.weightKg, 71)
+        XCTAssertEqual(j.settings.heightCm, 175)
+        // Poids corrigé à la main : gardé, mais la taille continue de suivre Santé
+        let health = BodyMeasures(weightKg: 71, heightCm: 175)
+        j.setBody(weightKg: 70, heightCm: 175, health: health)
+        j.applyHealth(BodyMeasures(weightKg: 73, heightCm: 176))
+        XCTAssertEqual(j.settings.weightKg, 70)
+        XCTAssertEqual(j.settings.heightCm, 176)
+        XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
+        // Valeur de Santé reprise dans le formulaire : le suivi recommence
+        j.setBody(weightKg: 73, heightCm: 176, health: BodyMeasures(weightKg: 73, heightCm: 176))
+        j.applyHealth(BodyMeasures(weightKg: 74))
+        XCTAssertEqual(j.settings.weightKg, 74)
+        // Saisi parce que Santé était vide : Santé prend le relais dès qu'elle a une mesure
+        j.setBody(weightKg: 80, heightCm: 180)
+        j.applyHealth(BodyMeasures(weightKg: 79))
+        XCTAssertEqual(j.settings.weightKg, 79)
+        XCTAssertNil(BodyMeasures(weightKg: 5, heightCm: 1.75).weightKg)
+        XCTAssertNil(BodyMeasures(weightKg: 5, heightCm: 1.75).heightCm)
+    }
+
+    func testSeanceHevy() throws {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let hour = GymSession(start: t, end: t.addingTimeInterval(3600))
+        XCTAssertEqual(hour.minutes, 60)
+        XCTAssertEqual(try XCTUnwrap(hour.kcal(weightKg: 70)), 175, accuracy: 0.001)
+        XCTAssertNil(hour.kcal(weightKg: nil))
+        // Le chiffre de Santé passe avant l'estimation, sauf s'il vaut 0
+        let measured = GymSession(start: t.addingTimeInterval(60), end: t.addingTimeInterval(3500), healthKcal: 240)
+        XCTAssertEqual(measured.kcal(weightKg: nil), 240)
+        XCTAssertNil(GymSession(start: t, end: t, healthKcal: 0).healthKcal)
+        // Même séance écrite deux fois : une seule reste. Une autre séance plus tard est gardée.
+        let evening = GymSession(start: t.addingTimeInterval(9000), end: t.addingTimeInterval(10_000))
+        XCTAssertEqual(GymSession.withoutOverlaps([evening, hour, measured]), [measured, evening])
+    }
+
     func testDates() {
         XCTAssertEqual(DateKey.adding(-7, to: "2027-01-03"), "2026-12-27")
         XCTAssertEqual(DateKey.adding(1, to: "2028-02-28"), "2028-02-29")

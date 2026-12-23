@@ -1,0 +1,2 @@
+/* Texte affiché par iOS quand l'app demande l'accès à Santé. */
+"NSHealthShareUsageDescription" = "Pour lire tes pas du jour, ton poids, ta taille et tes séances de sport, et estimer les calories dépensées.";
