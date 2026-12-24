@@ -63,6 +63,23 @@ final class ParcoursTests: XCTestCase {
         reveal(app.staticTexts["Skyr"])
     }
 
+    func testRenommerUnObjectif() {
+        app.buttons["Muscle sport"].tap()
+        XCTAssertTrue(app.buttons["Muscle sport"].isSelected)
+        XCTAssertTrue(app.staticTexts["/ 2765 kcal"].exists, "objectif du nouveau type de jour")
+        capture("14-huit-objectifs")
+        app.buttons["Réglages"].tap()
+        app.buttons["Objectifs"].tap()
+        let name = app.textFields["Nom de l'objectif Muscle sport"]
+        reveal(name)
+        name.tap()
+        name.typeText(" A\n")
+        capture("15-renommer")
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(app.buttons["Muscle sport A"].waitForExistence(timeout: 5))
+        capture("16-renomme")
+    }
+
     func testEtiquetteDepuisLaPhototheque() {
         let button = app.buttons["Photo de l'étiquette"].firstMatch
         reveal(button)

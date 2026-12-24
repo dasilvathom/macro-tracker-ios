@@ -59,9 +59,6 @@ struct Macros: Codable, Equatable {
     static func + (a: Macros, b: Macros) -> Macros {
         Macros(kcal: a.kcal + b.kcal, prot: a.prot + b.prot, gluc: a.gluc + b.gluc, lip: a.lip + b.lip, fibr: a.fibr + b.fibr)
     }
-
-    /// Calories recalculées depuis protéines, glucides et lipides.
-    var computedKcal: Double { (4 * prot + 4 * gluc + 9 * lip).rounded() }
 }
 
 /// Type de jour : chacun a ses propres objectifs.
@@ -70,14 +67,23 @@ enum DayType: String, CaseIterable, Codable, Identifiable {
     case dietRest = "diet_repos"
     case sport
     case rest = "repos"
+    case muscleSport = "muscle_sport"
+    case muscleRest = "muscle_repos"
+    case dietSport2 = "diet_sport_2"
+    case dietRest2 = "diet_repos_2"
     var id: String { rawValue }
 
-    var label: String {
+    /// Nom d'origine. Celui affiché peut être changé : voir `AppSettings.label(for:)`.
+    var defaultLabel: String {
         switch self {
         case .dietSport: return "Sèche sport"
         case .dietRest: return "Sèche repos"
         case .sport: return "Sport"
         case .rest: return "Repos"
+        case .muscleSport: return "Muscle sport"
+        case .muscleRest: return "Muscle repos"
+        case .dietSport2: return "Sèche sport 2"
+        case .dietRest2: return "Sèche repos 2"
         }
     }
 
@@ -87,6 +93,10 @@ enum DayType: String, CaseIterable, Codable, Identifiable {
         case .dietRest: return Macros(kcal: 1800, prot: 150, gluc: 130, lip: 60, fibr: 25)
         case .sport: return Macros(kcal: 2315, prot: 160, gluc: 250, lip: 75, fibr: 25)
         case .rest: return Macros(kcal: 2215, prot: 160, gluc: 225, lip: 75, fibr: 25)
+        case .muscleSport: return Macros(kcal: 2765, prot: 156, gluc: 355, lip: 80, fibr: 35)
+        case .muscleRest: return Macros(kcal: 2565, prot: 156, gluc: 305, lip: 80, fibr: 35)
+        case .dietSport2: return Macros(kcal: 2205, prot: 165, gluc: 240, lip: 65, fibr: 35)
+        case .dietRest2: return Macros(kcal: 2025, prot: 165, gluc: 195, lip: 65, fibr: 35)
         }
     }
 }

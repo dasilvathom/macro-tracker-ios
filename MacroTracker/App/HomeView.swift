@@ -61,11 +61,35 @@ struct HomeView: View {
         return d.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).locale(Locale(identifier: "fr_FR")))
     }
 
-    private var dayPicker: some View {
-        Picker("Type de jour", selection: Binding(get: { journal.day }, set: { d in store.update { $0.setDay(d) } })) {
-            ForEach(journal.settings.visibleDays) { Text($0.label).tag($0) }
+    @ViewBuilder private var dayPicker: some View {
+        let settings = journal.settings, days = settings.visibleDays
+        if days.count <= 4, days.allSatisfy({ settings.label(for: $0).count <= 11 }) {
+            Picker("Type de jour", selection: Binding(get: { journal.day }, set: { d in store.update { $0.setDay(d) } })) {
+                ForEach(days) { Text(settings.label(for: $0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } else {
+            // Trop de choix ou des noms trop longs pour une seule rangée
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: min(days.count, 4)), spacing: 6) {
+                ForEach(days) { dayButton($0, settings.label(for: $0)) }
+            }
         }
-        .pickerStyle(.segmented)
+    }
+
+    private func dayButton(_ d: DayType, _ name: String) -> some View {
+        let selected = d == journal.day
+        return Button { store.update { $0.setDay(d) } } label: {
+            Text(name)
+                .font(.footnote.weight(selected ? .semibold : .regular))
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? Color.white : .primary)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(selected ? Theme.accent : Theme.card, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.border, lineWidth: selected ? 0 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var presets: some View {

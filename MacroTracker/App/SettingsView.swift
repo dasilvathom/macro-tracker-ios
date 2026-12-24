@@ -12,7 +12,6 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var tab = Tab.general
     @State private var confirmClear = false
-    @State private var confirmTargets = false
     @State private var confirmPresets = false
     @State private var editingBody = false
     @State private var hevyKey = ""
@@ -54,7 +53,7 @@ struct SettingsView: View {
         Card {
             Text("Objectifs affichés").font(.headline)
             ForEach(DayType.allCases) { d in
-                Toggle(d.label, isOn: Binding(get: { settings.isVisible(d) }, set: { on in store.update { $0.setVisible(on, d) } }))
+                Toggle(settings.label(for: d), isOn: Binding(get: { settings.isVisible(d) }, set: { on in store.update { $0.setVisible(on, d) } }))
                     .disabled(settings.visibleDays == [d])
             }
         }
@@ -107,16 +106,16 @@ struct SettingsView: View {
         ForEach(DayType.allCases) { d in
             let t = settings.targets(for: d)
             Card {
-                Text(d.label).font(.headline)
+                HStack {
+                    TextField(d.defaultLabel, text: Binding(get: { settings.dayNames[d.rawValue] ?? d.defaultLabel }, set: { n in store.update { $0.rename(d, to: n) } }))
+                        .font(.headline).submitLabel(.done)
+                        .accessibilityLabel("Nom de l'objectif \(d.defaultLabel)")
+                    Image(systemName: "pencil").foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+                .frame(minHeight: 32)
                 MacroFields(values: t) { k, v in store.update { $0.setTarget(v, k, for: d) } }
-                Text("Calculé depuis P/G/L : \(Format.value(t.computedKcal)) kcal").font(.caption).foregroundStyle(.secondary)
             }
         }
-        Button("Rétablir les objectifs par défaut") { confirmTargets = true }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .confirmationDialog("Remettre les objectifs d'origine ?", isPresented: $confirmTargets, titleVisibility: .visible) {
-                Button("Rétablir", role: .destructive) { store.update { $0.resetTargets() } }
-            }
     }
 
     @ViewBuilder private var presets: some View {

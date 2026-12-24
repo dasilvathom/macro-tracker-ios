@@ -2,6 +2,8 @@ import Foundation
 
 struct AppSettings: Codable, Equatable {
     var targets: [String: Macros] = [:]
+    /// Noms choisis pour les types de jour, tels que saisis.
+    var dayNames: [String: String] = [:]
     var presets: [Preset] = Preset.defaults
     var hiddenDays: Set<String> = []
     var stepsEnabled = false
@@ -21,6 +23,7 @@ struct AppSettings: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         targets = try c.decodeIfPresent([String: Macros].self, forKey: .targets) ?? [:]
+        dayNames = try c.decodeIfPresent([String: String].self, forKey: .dayNames) ?? [:]
         presets = try c.decodeIfPresent([Preset].self, forKey: .presets) ?? Preset.defaults
         hiddenDays = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenDays) ?? []
         stepsEnabled = try c.decodeIfPresent(Bool.self, forKey: .stepsEnabled) ?? false
@@ -34,6 +37,11 @@ struct AppSettings: Codable, Equatable {
     }
 
     func targets(for day: DayType) -> Macros { targets[day.rawValue] ?? day.defaultTargets }
+    /// Nom affiché : celui choisi, ou celui d'origine si le champ est vide.
+    func label(for day: DayType) -> String {
+        let name = (dayNames[day.rawValue] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? day.defaultLabel : name
+    }
     func isVisible(_ day: DayType) -> Bool { !hiddenDays.contains(day.rawValue) }
     var visibleDays: [DayType] { DayType.allCases.filter(isVisible) }
 }
@@ -97,7 +105,7 @@ struct Journal: Codable, Equatable {
         sync()
     }
 
-    mutating func resetTargets() { settings.targets = [:]; sync() }
+    mutating func rename(_ d: DayType, to name: String) { settings.dayNames[d.rawValue] = name }
 
     /// Affiche ou masque un type de jour. Il en reste toujours au moins un.
     mutating func setVisible(_ visible: Bool, _ d: DayType) {

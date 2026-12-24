@@ -55,10 +55,39 @@ final class JournalTests: XCTestCase {
         j.setVisible(false, .dietSport)
         XCTAssertEqual(j.day, .dietRest)
         j.setVisible(false, .dietRest)
-        j.setVisible(false, .sport)
-        j.setVisible(false, .rest)
-        XCTAssertEqual(j.settings.visibleDays, [.rest])
-        XCTAssertEqual(j.day, .rest)
+        XCTAssertEqual(j.day, .sport)
+        DayType.allCases.forEach { j.setVisible(false, $0) }
+        XCTAssertEqual(j.settings.visibleDays, [.dietRest2])
+        XCTAssertEqual(j.day, .dietRest2)
+    }
+
+    func testRenommerUnObjectif() throws {
+        var j = Journal(today: "2026-12-22")
+        let targets = j.targets
+        j.rename(.dietSport, to: " Sèche muscu ")
+        XCTAssertEqual(j.settings.label(for: .dietSport), "Sèche muscu")
+        XCTAssertEqual(j.settings.label(for: .sport), "Sport")
+        XCTAssertEqual(j.targets, targets)
+        XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
+        // Champ vidé : le nom d'origine revient
+        j.rename(.dietSport, to: " ")
+        XCTAssertEqual(j.settings.label(for: .dietSport), "Sèche sport")
+    }
+
+    /// Un journal enregistré avant les quatre nouveaux objectifs garde son jour, ses aliments et ses valeurs.
+    func testNouveauxObjectifsSansToucherAuxAnciens() throws {
+        let old = """
+        {"date":"2026-12-22","day":"sport","foods":[],"history":{},
+         "settings":{"targets":{"diet_sport":{"kcal":1950,"prot":151,"gluc":181,"lip":61,"fibr":26}},"hiddenDays":["repos"],"presets":[]}}
+        """
+        let j = try JSONDecoder().decode(Journal.self, from: Data(old.utf8))
+        XCTAssertEqual(j.day, .sport)
+        XCTAssertEqual(j.settings.targets(for: .dietSport), Macros(kcal: 1950, prot: 151, gluc: 181, lip: 61, fibr: 26))
+        XCTAssertEqual(j.settings.visibleDays, [.dietSport, .dietRest, .sport, .muscleSport, .muscleRest, .dietSport2, .dietRest2])
+        XCTAssertEqual(j.settings.targets(for: .muscleSport), Macros(kcal: 2765, prot: 156, gluc: 355, lip: 80, fibr: 35))
+        XCTAssertEqual(j.settings.targets(for: .muscleRest), Macros(kcal: 2565, prot: 156, gluc: 305, lip: 80, fibr: 35))
+        XCTAssertEqual(j.settings.targets(for: .dietSport2), Macros(kcal: 2205, prot: 165, gluc: 240, lip: 65, fibr: 35))
+        XCTAssertEqual(j.settings.targets(for: .dietRest2), Macros(kcal: 2025, prot: 165, gluc: 195, lip: 65, fibr: 35))
     }
 
     func testChangerUnObjectifMetAJourLeJourEnCours() {
@@ -67,8 +96,6 @@ final class JournalTests: XCTestCase {
         j.setTarget(170, .prot, for: .dietSport)
         XCTAssertEqual(j.targets.prot, 170)
         XCTAssertEqual(j.history["2026-12-22"]?.targets.prot, 170)
-        j.resetTargets()
-        XCTAssertEqual(j.targets, DayType.dietSport.defaultTargets)
     }
 
     func testRaccourcis() {

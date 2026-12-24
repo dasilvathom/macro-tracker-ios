@@ -68,6 +68,10 @@ Le déficit ou le surplus du jour = calories des aliments notés - dépense d'au
 
 Dans Réglages > Général, « Période en cours » choisit les couleurs du déficit et du surplus : déficit en vert en sèche, surplus en vert en prise de masse. Ce choix ne change ni les objectifs ni les types de jour.
 
+## Objectifs
+
+Huit types de jour ont chacun leurs objectifs. Dans Réglages > Objectifs, touche un nom pour le changer (vide, il redevient celui d'origine) ; dans Réglages > Général, « Objectifs affichés » choisit ceux de l'écran principal.
+
 Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 
 ## Poids
