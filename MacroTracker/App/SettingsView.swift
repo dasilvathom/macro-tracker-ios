@@ -55,23 +55,18 @@ struct SettingsView: View {
                 phaseButton(.cut, "Un déficit s'affiche en vert")
                 phaseButton(.bulk, "Un surplus s'affiche en vert")
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func phaseButton(_ p: Phase, _ detail: String) -> some View {
         let on = settings.phase == p
         return Button { store.update { $0.setPhase(p) } } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(p.label).font(.headline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-                Text(detail).font(.subheadline).foregroundStyle(on ? Theme.heroSecondary : Theme.secondary)
-            }
-            .foregroundStyle(on ? .white : Theme.ink)
-            .multilineTextAlignment(.leading)
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(on ? Theme.hero : Theme.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .contentShape(Rectangle())
+            Text(p.label).font(.headline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(on ? .white : Theme.ink)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(on ? Theme.hero : Theme.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(p.label)
@@ -110,10 +105,10 @@ struct SettingsView: View {
         .accessibilityValue(detail)
     }
 
-    private func line(_ name: String, _ detail: String) -> some View {
+    private func line(_ name: String, _ detail: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(name).font(.body.weight(.semibold))
-            Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.secondary) }
         }
     }
 
@@ -121,11 +116,11 @@ struct SettingsView: View {
 
     private var sources: some View {
         Card(spacing: 10) {
-            Toggle(isOn: Binding(get: { settings.stepsEnabled }, set: setSteps)) { line("Pas du jour", "Comptés dans la dépense") }
+            Toggle(isOn: Binding(get: { settings.stepsEnabled }, set: setSteps)) { line("Pas du jour") }
                 .tint(Theme.switchOn)
                 .frame(minHeight: 48)
             HStack {
-                line("Séances Hevy", hevy.connected ? "Clé API enregistrée sur cet iPhone" : "Pour compter tes séances dans la dépense")
+                line("Séances Hevy", hevy.connected ? "Clé API enregistrée sur cet iPhone" : nil)
                 Spacer(minLength: 8)
                 if hevy.connected { StatePill(text: "Connecté", good: true) }
             }
@@ -188,7 +183,6 @@ struct TargetsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Note("L'interrupteur affiche ou masque un objectif. Touche une carte pour la modifier.").padding(.horizontal, 4)
                 ForEach(store.journal.settings.days) { d in
                     TargetCard(day: d, isOpen: open == d) { withAnimation(.easeOut(duration: 0.2)) { open = open == d ? nil : d } }
                 }
@@ -274,7 +268,6 @@ struct PresetsView: View {
         ScrollViewReader { scroll in
             List {
                 Group {
-                    Note("Touche un raccourci pour le modifier. Garde le doigt appuyé dessus pour le déplacer.")
                     ForEach(presets) { p in
                         PresetCard(preset: p, isOpen: open == p.id) { withAnimation(.easeOut(duration: 0.2)) { open = open == p.id ? nil : p.id } }
                             .id(p.id)
