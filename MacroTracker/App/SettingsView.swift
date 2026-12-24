@@ -149,14 +149,16 @@ struct TargetEditor: View {
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Supprimer", systemImage: "trash") }
                         .disabled(settings.days == [day])
                 } label: {
-                    // Le rond s'aligne sur le bord des champs ; la zone à toucher le dépasse
+                    // Le rond s'aligne sur le bord des champs ; la zone à toucher le dépasse.
+                    // La marge négative l'empêche d'agrandir la ligne, ce qui ferait descendre le titre.
                     Image(systemName: "square.and.pencil")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .offset(x: 0.5, y: -1)
                         .foregroundStyle(Theme.accent)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 30, height: 30)
                         .background(Theme.accent.opacity(0.12), in: Circle())
-                        .contentShape(Rectangle().inset(by: -6))
+                        .contentShape(Rectangle().inset(by: -7))
+                        .padding(.vertical, -4)
                 }
                 .accessibilityLabel("Modifier \(label)")
                 .confirmationDialog("Supprimer l'objectif « \(label) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -202,6 +204,6 @@ struct PresetEditor: View {
     }
 
     private func icon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).frame(width: 40, height: 44) }.accessibilityLabel(label)
+        Button(action: action) { Image(systemName: symbol).frame(width: 40, height: 44).contentShape(Rectangle()).padding(.vertical, -11) }.accessibilityLabel(label)
     }
 }
