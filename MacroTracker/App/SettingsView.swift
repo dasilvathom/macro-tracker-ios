@@ -142,14 +142,21 @@ struct TargetEditor: View {
         let settings = store.journal.settings, label = settings.label(for: day)
         Card {
             HStack {
-                Text(label).font(.headline)
-                Spacer()
+                Text(label).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
                 Menu {
                     Button { name = label; renaming = true } label: { Label("Renommer", systemImage: "pencil") }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Supprimer", systemImage: "trash") }
                         .disabled(settings.days == [day])
                 } label: {
-                    Image(systemName: "pencil").frame(width: 44, height: 44).contentShape(Rectangle())
+                    // Le rond s'aligne sur le bord des champs ; la zone à toucher le dépasse
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 15, weight: .semibold))
+                        .offset(x: 0.5, y: -1)
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 34, height: 34)
+                        .background(Theme.accent.opacity(0.12), in: Circle())
+                        .contentShape(Rectangle().inset(by: -6))
                 }
                 .accessibilityLabel("Modifier \(label)")
                 .confirmationDialog("Supprimer l'objectif « \(label) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {

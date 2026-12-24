@@ -73,15 +73,18 @@ struct LabeledField: View {
     @Binding var text: String
     var decimal = true
     var placeholder = "0"
+    /// Libellé et valeur centrés, pour les rangées de petits champs.
+    var centered = false
     var focus: FocusState<FoodField?>.Binding?
     var field: FoodField?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: centered ? .center : .leading, spacing: 4) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             input
                 .keyboardType(decimal ? .decimalPad : .default)
-                .padding(.horizontal, 10)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .padding(.horizontal, centered ? 4 : 10)
                 .frame(minHeight: 44)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 9))
                 .accessibilityLabel(label)
@@ -125,7 +128,7 @@ struct NumberField: View {
     }
 
     var body: some View {
-        LabeledField(label: label, text: $text)
+        LabeledField(label: label, text: $text, centered: true)
             .onChange(of: text) { t in
                 let v = Format.number(t) ?? 0
                 if v != value { onChange(v) }
