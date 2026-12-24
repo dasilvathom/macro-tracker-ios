@@ -72,7 +72,7 @@ Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dan
 
 ## Poids
 
-« 7 jours » affiche en premier les pesées de Santé sur les 7 et les 30 derniers jours, aujourd'hui compris. Chaque jour pesé compte autant, même avec plusieurs pesées. Ces chiffres ne servent pas aux calculs de calories.
+« 7 jours » affiche en premier les pesées de Santé sur les 7 et les 30 derniers jours, aujourd'hui compris. Chaque jour pesé compte autant, même avec plusieurs pesées. Ces chiffres ne servent pas aux calculs de calories. Le bouton à droite du titre relit Santé, et la carte indique la date de la dernière pesée et l'heure de lecture.
 
 - moyenne : un tiret signifie qu'il n'y a aucune pesée
 - kilos pris ou perdus : écart entre le premier et le dernier jour pesé, sur la droite qui passe au plus près de toutes les pesées (régression linéaire). Il faut au moins 3 jours pesés, qui couvrent au moins la moitié de la période

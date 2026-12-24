@@ -8,6 +8,7 @@ struct AveragesView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var stepsRead = false
+    @State private var readingWeight = false
 
     private var journal: Journal { store.journal }
 
@@ -92,7 +93,18 @@ struct AveragesView: View {
 
     /// Pesées de Santé, aujourd'hui compris : moyenne, tendance et kilos pris ou perdus.
     @ViewBuilder private var weight: some View {
-        SectionTitle("Poids")
+        HStack {
+            SectionTitle("Poids")
+            Spacer()
+            Button(action: refreshWeight) {
+                Group {
+                    if readingWeight { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                }
+                .frame(width: 44, height: 32)
+            }
+            .disabled(readingWeight)
+            .accessibilityLabel("Rafraîchir le poids")
+        }
         Card {
             if let all = steps.weighIns {
                 let week = WeightTrend(all, days: 7, until: journal.date), month = WeightTrend(all, days: 30, until: journal.date)
@@ -105,10 +117,32 @@ struct AveragesView: View {
                 } else if week?.change == nil || month?.change == nil {
                     Text("Tiret : pas assez de pesées pour cette période.").font(.caption).foregroundStyle(.secondary)
                 }
+                Text(freshness(all)).font(.caption).foregroundStyle(.secondary)
             } else {
                 ProgressView()
             }
         }
+    }
+
+    private func refreshWeight() {
+        readingWeight = true
+        Task {
+            await store.refreshWeight(steps)
+            // La lecture est presque instantanée : sans cette pause, on ne verrait pas que le bouton a répondu
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            readingWeight = false
+        }
+    }
+
+    /// Dernière pesée connue et heure de lecture, pour savoir si Santé a bien reçu la pesée du jour.
+    private func freshness(_ all: [WeighIn]) -> String {
+        let fr = Locale(identifier: "fr_FR")
+        var parts: [String] = []
+        if let last = all.map(\.date).max() {
+            parts.append("Dernière pesée : \(last.formatted(.dateTime.day(.twoDigits).month(.twoDigits).hour().minute().locale(fr)))")
+        }
+        if let read = steps.weighInsReadAt { parts.append("lu à \(read.formatted(.dateTime.hour().minute().locale(fr)))") }
+        return parts.joined(separator: " · ").capitalizedFirst
     }
 
     private func weightColumn(_ name: String, _ t: WeightTrend?) -> some View {

@@ -85,6 +85,18 @@ final class ParcoursTests: XCTestCase {
         XCTAssertEqual(app.textFields["Prot. (g)"].value as? String, "5,4")
     }
 
+    func testRafraichirLePoids() {
+        app.buttons["7 jours"].tap()
+        let refresh = app.buttons["Rafraîchir le poids"]
+        XCTAssertTrue(refresh.waitForExistence(timeout: 5))
+        refresh.tap()
+        // Le bouton redevient actif une fois la lecture finie
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: refresh)
+        XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 10), .completed)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'lu à'")).firstMatch.exists)
+        capture("13-poids")
+    }
+
     func testPasDemandentPoidsEtTaille() {
         let button = app.buttons["Activer les pas"]
         reveal(button)
