@@ -9,12 +9,13 @@ struct MacroTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
                 .environmentObject(store)
                 .environmentObject(steps)
                 .environmentObject(hevy)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
-                .tint(Theme.accent)
+                .tint(Theme.ink)
+                .foregroundStyle(Theme.ink)
                 .task(id: phase) {
                     while phase == .active {
                         try? await Task.sleep(nanoseconds: 60_000_000_000)
