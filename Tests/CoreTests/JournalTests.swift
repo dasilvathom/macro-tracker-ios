@@ -74,6 +74,34 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(j.settings.label(for: .dietSport), "Sèche sport")
     }
 
+    func testSupprimerUnObjectif() throws {
+        var j = Journal(today: "2026-12-22")
+        j.add(name: "Barre", macros: meal)
+        j.rollOver(to: "2026-12-23")
+        j.add(name: "Barre", macros: meal)
+        // Celui du jour : on passe au premier restant, le jour passé garde le sien
+        j.deleteDay(.dietSport)
+        XCTAssertFalse(j.settings.days.contains(.dietSport))
+        XCTAssertEqual(j.day, .dietRest)
+        XCTAssertEqual(j.history["2026-12-23"]?.targets, DayType.dietRest.defaultTargets)
+        XCTAssertEqual(j.history["2026-12-22"]?.day, .dietSport)
+        XCTAssertEqual(j.history["2026-12-22"]?.targets, DayType.dietSport.defaultTargets)
+        XCTAssertEqual(try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(j)), j)
+        // Un autre : le jour ne change pas
+        j.deleteDay(.sport)
+        XCTAssertEqual(j.day, .dietRest)
+        // Seul affiché : un objectif masqué revient
+        DayType.allCases.filter { $0 != .dietRest }.forEach { j.setVisible(false, $0) }
+        j.deleteDay(.dietRest)
+        XCTAssertEqual(j.settings.visibleDays, [.rest])
+        XCTAssertEqual(j.day, .rest)
+        // Le dernier ne peut pas être supprimé
+        DayType.allCases.forEach { j.deleteDay($0) }
+        XCTAssertEqual(j.settings.days, [.dietRest2])
+        XCTAssertEqual(j.day, .dietRest2)
+        XCTAssertEqual(j.settings.visibleDays, [.dietRest2])
+    }
+
     /// Un journal enregistré avant les quatre nouveaux objectifs garde son jour, ses aliments et ses valeurs.
     func testNouveauxObjectifsSansToucherAuxAnciens() throws {
         let old = """

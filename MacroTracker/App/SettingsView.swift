@@ -52,7 +52,7 @@ struct SettingsView: View {
         }
         Card {
             Text("Objectifs affichés").font(.headline)
-            ForEach(DayType.allCases) { d in
+            ForEach(settings.days) { d in
                 Toggle(settings.label(for: d), isOn: Binding(get: { settings.isVisible(d) }, set: { on in store.update { $0.setVisible(on, d) } }))
                     .disabled(settings.visibleDays == [d])
             }
@@ -103,19 +103,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var targets: some View {
-        ForEach(DayType.allCases) { d in
-            let t = settings.targets(for: d)
-            Card {
-                HStack {
-                    TextField(d.defaultLabel, text: Binding(get: { settings.dayNames[d.rawValue] ?? d.defaultLabel }, set: { n in store.update { $0.rename(d, to: n) } }))
-                        .font(.headline).submitLabel(.done)
-                        .accessibilityLabel("Nom de l'objectif \(d.defaultLabel)")
-                    Image(systemName: "pencil").foregroundStyle(.secondary).accessibilityHidden(true)
-                }
-                .frame(minHeight: 32)
-                MacroFields(values: t) { k, v in store.update { $0.setTarget(v, k, for: d) } }
-            }
-        }
+        ForEach(settings.days) { TargetEditor(day: $0) }
     }
 
     @ViewBuilder private var presets: some View {
@@ -138,6 +126,42 @@ struct MacroFields: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(MacroKey.allCases) { k in NumberField(label: k.short, value: values[k]) { onChange(k, $0) } }
+        }
+    }
+}
+
+/// Objectifs d'un type de jour. Le crayon permet de le renommer ou de le supprimer.
+struct TargetEditor: View {
+    @EnvironmentObject private var store: Store
+    let day: DayType
+    @State private var renaming = false
+    @State private var confirmDelete = false
+    @State private var name = ""
+
+    var body: some View {
+        let settings = store.journal.settings, label = settings.label(for: day)
+        Card {
+            HStack {
+                Text(label).font(.headline)
+                Spacer()
+                Menu {
+                    Button { name = label; renaming = true } label: { Label("Renommer", systemImage: "pencil") }
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Supprimer", systemImage: "trash") }
+                        .disabled(settings.days == [day])
+                } label: {
+                    Image(systemName: "pencil").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Modifier \(label)")
+                .confirmationDialog("Supprimer l'objectif « \(label) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Supprimer", role: .destructive) { store.update { $0.deleteDay(day) } }
+                }
+            }
+            MacroFields(values: settings.targets(for: day)) { k, v in store.update { $0.setTarget(v, k, for: day) } }
+        }
+        .alert("Renommer l'objectif", isPresented: $renaming) {
+            TextField("Nom", text: $name)
+            Button("Annuler", role: .cancel) {}
+            Button("Enregistrer") { store.update { $0.rename(day, to: name) } }
         }
     }
 }

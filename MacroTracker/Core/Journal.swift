@@ -6,6 +6,8 @@ struct AppSettings: Codable, Equatable {
     var dayNames: [String: String] = [:]
     var presets: [Preset] = Preset.defaults
     var hiddenDays: Set<String> = []
+    /// Types de jour supprimés. Leur identifiant reste lisible pour les jours passés.
+    var deletedDays: Set<String> = []
     var stepsEnabled = false
     var weightKg: Double?
     var heightCm: Double?
@@ -26,6 +28,7 @@ struct AppSettings: Codable, Equatable {
         dayNames = try c.decodeIfPresent([String: String].self, forKey: .dayNames) ?? [:]
         presets = try c.decodeIfPresent([Preset].self, forKey: .presets) ?? Preset.defaults
         hiddenDays = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenDays) ?? []
+        deletedDays = try c.decodeIfPresent(Set<String>.self, forKey: .deletedDays) ?? []
         stepsEnabled = try c.decodeIfPresent(Bool.self, forKey: .stepsEnabled) ?? false
         weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg)
         heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm)
@@ -43,7 +46,9 @@ struct AppSettings: Codable, Equatable {
         return name.isEmpty ? day.defaultLabel : name
     }
     func isVisible(_ day: DayType) -> Bool { !hiddenDays.contains(day.rawValue) }
-    var visibleDays: [DayType] { DayType.allCases.filter(isVisible) }
+    /// Types de jour qui n'ont pas été supprimés.
+    var days: [DayType] { DayType.allCases.filter { !deletedDays.contains($0.rawValue) } }
+    var visibleDays: [DayType] { days.filter(isVisible) }
 }
 
 /// Tout ce que l'app enregistre : le journal du jour, les 7 derniers jours et les réglages.
@@ -106,6 +111,15 @@ struct Journal: Codable, Equatable {
     }
 
     mutating func rename(_ d: DayType, to name: String) { settings.dayNames[d.rawValue] = name }
+
+    /// Supprime un type de jour, sauf le dernier. Les jours passés gardent leurs objectifs.
+    mutating func deleteDay(_ d: DayType) {
+        guard settings.days.contains(where: { $0 != d }) else { return }
+        settings.deletedDays.insert(d.rawValue)
+        // Il ne restait que des types masqués : on en réaffiche un
+        if settings.visibleDays.isEmpty, let first = settings.days.first { settings.hiddenDays.remove(first.rawValue) }
+        if day == d, let first = settings.visibleDays.first { day = first; sync() }
+    }
 
     /// Affiche ou masque un type de jour. Il en reste toujours au moins un.
     mutating func setVisible(_ visible: Bool, _ d: DayType) {

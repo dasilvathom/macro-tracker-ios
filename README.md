@@ -70,7 +70,7 @@ Dans Réglages > Général, « Période en cours » choisit les couleurs du déf
 
 ## Objectifs
 
-Huit types de jour ont chacun leurs objectifs. Dans Réglages > Objectifs, touche un nom pour le changer (vide, il redevient celui d'origine) ; dans Réglages > Général, « Objectifs affichés » choisit ceux de l'écran principal.
+Chaque type de jour a ses objectifs (huit au départ). Dans Réglages > Objectifs, le crayon permet de le renommer ou de le supprimer, sauf le dernier ; dans Réglages > Général, « Objectifs affichés » choisit ceux de l'écran principal.
 
 Ce sont des repères affichés à part : la moyenne des 30 jours n'entre pas dans le chiffre du jour, et ils ne changent ni les objectifs ni les moyennes. Sans Santé, l'iPhone ne garde que 7 jours de pas.
 

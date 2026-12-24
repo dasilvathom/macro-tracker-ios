@@ -63,21 +63,44 @@ final class ParcoursTests: XCTestCase {
         reveal(app.staticTexts["Skyr"])
     }
 
-    func testRenommerUnObjectif() {
+    func testRenommerPuisSupprimerUnObjectif() {
         app.buttons["Muscle sport"].tap()
         XCTAssertTrue(app.buttons["Muscle sport"].isSelected)
         XCTAssertTrue(app.staticTexts["/ 2765 kcal"].exists, "objectif du nouveau type de jour")
         capture("14-huit-objectifs")
         app.buttons["Réglages"].tap()
         app.buttons["Objectifs"].tap()
-        let name = app.textFields["Nom de l'objectif Muscle sport"]
-        reveal(name)
-        name.tap()
-        name.typeText(" A\n")
-        capture("15-renommer")
+        let edit = app.buttons["Modifier Muscle sport"]
+        reveal(edit)
+        edit.tap()
+        XCTAssertTrue(app.buttons["Supprimer"].waitForExistence(timeout: 5))
+        capture("15-crayon")
+        app.buttons["Renommer"].tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText(" A")
+        capture("16-renommer")
+        app.alerts.buttons["Enregistrer"].tap()
+        let renamed = app.buttons["Modifier Muscle sport A"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 5))
         app.buttons["Fermer"].tap()
         XCTAssertTrue(app.buttons["Muscle sport A"].waitForExistence(timeout: 5))
-        capture("16-renomme")
+        capture("17-renomme")
+
+        app.buttons["Réglages"].tap()
+        app.buttons["Objectifs"].tap()
+        reveal(renamed)
+        renamed.tap()
+        app.buttons["Supprimer"].tap()
+        XCTAssertTrue(app.staticTexts["Supprimer l'objectif « Muscle sport A » ?"].waitForExistence(timeout: 5))
+        capture("18-supprimer")
+        app.buttons["Supprimer"].firstMatch.tap()
+        XCTAssertTrue(renamed.waitForNonExistence(timeout: 5))
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(app.buttons["Sèche sport"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Muscle sport A"].exists)
+        XCTAssertTrue(app.buttons["Sèche sport"].isSelected)
+        capture("19-supprime")
     }
 
     func testEtiquetteDepuisLaPhototheque() {
