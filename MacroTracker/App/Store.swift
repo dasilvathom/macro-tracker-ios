@@ -56,13 +56,6 @@ final class Store: ObservableObject {
         await refreshSteps(steps, sessions: hevy.today)
     }
 
-    /// Relit dans Santé les pesées, et le poids utilisé pour les calories.
-    func refreshWeight(_ steps: StepsService) async {
-        await steps.readBody()
-        apply(steps.body)
-        await steps.readWeighIns()
-    }
-
     /// Essaie la clé Hevy, puis complète le poids avec Santé si possible : il sert à estimer les calories.
     func connect(_ hevy: HevyService, key: String, _ steps: StepsService) async -> Bool {
         guard await hevy.connect(key: key) else { return false }

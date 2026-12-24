@@ -32,8 +32,6 @@ final class StepsService: ObservableObject {
 
     /// Pesées des 30 derniers jours trouvées dans Santé. nil tant qu'elles n'ont pas été lues.
     @Published private(set) var weighIns: [WeighIn]?
-    /// Heure de la dernière lecture des pesées.
-    @Published private(set) var weighInsReadAt: Date?
 
     private let pedometer = CMPedometer()
     #if SANTE
@@ -56,10 +54,7 @@ final class StepsService: ObservableObject {
         #if SANTE
         if await authorizeHealth() { found = await weights(since: Date().addingTimeInterval(-31 * 86400)) }
         #endif
-        if !Task.isCancelled {
-            weighIns = found
-            weighInsReadAt = Date()
-        }
+        if !Task.isCancelled { weighIns = found }
     }
 
     /// Lit les pas depuis minuit (dont ceux faits pendant les séances), et au passage le poids et la taille.
