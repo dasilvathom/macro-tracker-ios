@@ -82,7 +82,7 @@ struct EnergyCard: View {
         HStack(alignment: .firstTextBaseline) {
             Text(name).font(.subheadline)
             Spacer()
-            Text("≈ \(whole(kcal)) kcal").font(.title2.weight(.semibold)).foregroundStyle(color)
+            Text("\(whole(kcal)) kcal").font(.title2.weight(.semibold)).foregroundStyle(color)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)

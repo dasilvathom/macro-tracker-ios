@@ -50,12 +50,9 @@ struct SettingsView: View {
                 ForEach(Phase.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
-            Text(settings.phase == .cut ? "Déficit en vert, surplus en rouge." : "Surplus en vert, déficit en rouge.")
-                .font(.footnote).foregroundStyle(.secondary)
         }
         Card {
             Text("Objectifs affichés").font(.headline)
-            Text("Choisis les types de jour proposés en haut de l'écran. Il en faut au moins un.").font(.footnote).foregroundStyle(.secondary)
             ForEach(DayType.allCases) { d in
                 Toggle(d.label, isOn: Binding(get: { settings.isVisible(d) }, set: { on in store.update { $0.setVisible(on, d) } }))
                     .disabled(settings.visibleDays == [d])

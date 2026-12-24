@@ -210,7 +210,7 @@ struct StepsCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(n.formatted(.number.locale(Locale(identifier: "fr_FR")))) pas").font(.title2.weight(.semibold))
                     Spacer()
-                    Text("≈ \(Format.value(c.kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text("\(Format.value(c.kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
             } else {
                 Text("\(n) pas").font(.title2.weight(.semibold))
@@ -258,7 +258,7 @@ struct HevyCard: View {
             Text("\(s.minutes) min").font(.title2.weight(.semibold))
             Spacer()
             if let kcal = s.kcal(weightKg: weight) {
-                Text("≈ \(Format.value(kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent)
+                Text("\(Format.value(kcal, digits: 0)) kcal").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent)
             }
         }
     }

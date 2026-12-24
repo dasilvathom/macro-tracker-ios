@@ -200,11 +200,11 @@ struct AveragesView: View {
         VStack(spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 column("Calories", kcal.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font)
-                column("Dépense", spent.map { "≈ \(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.accent)
+                column("Dépense", spent.map { "\(Format.value($0, digits: 0)) kcal" } ?? "–", font, color: Theme.accent)
             }
             HStack(alignment: .top, spacing: 8) {
                 column("Protéines", prot.map { "\(Format.value($0, digits: 0)) g" } ?? "–", font)
-                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "≈ \(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: gap.map { Theme.balance($0, journal.settings.phase) } ?? .primary)
+                column((gap ?? 0) > 0 ? "Surplus" : "Déficit", gap.map { "\(Format.value(abs($0), digits: 0)) kcal" } ?? "–", font, color: gap.map { Theme.balance($0, journal.settings.phase) } ?? .primary)
             }
         }
     }
